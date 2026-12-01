@@ -6,15 +6,18 @@ import 'package:localsend_app/config/init.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/pages/home_page_controller.dart';
+import 'package:localsend_app/pages/tabs/chats_tab.dart';
 import 'package:localsend_app/pages/tabs/receive_tab.dart';
 import 'package:localsend_app/pages/tabs/send_tab.dart';
 import 'package:localsend_app/pages/tabs/settings_tab.dart';
+import 'package:localsend_app/provider/chat/conversation_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/util/native/cross_file_converters.dart';
 import 'package:localsend_app/widget/responsive_builder.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
 enum HomeTab {
+  chats(Icons.forum),
   receive(Icons.wifi),
   send(Icons.send),
   settings(Icons.settings)
@@ -26,6 +29,8 @@ enum HomeTab {
 
   String get label {
     switch (this) {
+      case HomeTab.chats:
+        return t.chatPage.title;
       case HomeTab.receive:
         return t.receiveTab.title;
       case HomeTab.send:
@@ -70,6 +75,7 @@ class _HomePageState extends State<HomePage> with Refena {
   Widget build(BuildContext context) {
     Translations.of(context); // rebuild on locale change
     final vm = context.watch(homePageControllerProvider);
+    final unreadCount = context.watch(conversationProvider.select((s) => s.conversations.values.fold(0, (sum, c) => sum + c.unreadCount)));
 
     return DropTarget(
       onDragEntered: (_) {
@@ -129,7 +135,7 @@ class _HomePageState extends State<HomePage> with Refena {
                         : null,
                     destinations: HomeTab.values.map((tab) {
                       return NavigationRailDestination(
-                        icon: Icon(tab.icon),
+                        icon: _TabIcon(tab: tab, unreadCount: unreadCount),
                         label: Text(tab.label),
                       );
                     }).toList(),
@@ -143,6 +149,7 @@ class _HomePageState extends State<HomePage> with Refena {
                           controller: vm.controller,
                           physics: const NeverScrollableScrollPhysics(),
                           children: const [
+                            ChatsTab(),
                             ReceiveTab(),
                             SendTab(),
                             SettingsTab(),
@@ -174,13 +181,35 @@ class _HomePageState extends State<HomePage> with Refena {
                     selectedIndex: vm.currentTab.index,
                     onDestinationSelected: (index) => vm.changeTab(HomeTab.values[index]),
                     destinations: HomeTab.values.map((tab) {
-                      return NavigationDestination(icon: Icon(tab.icon), label: tab.label);
+                      return NavigationDestination(
+                        icon: _TabIcon(tab: tab, unreadCount: unreadCount),
+                        label: tab.label,
+                      );
                     }).toList(),
                   )
                 : null,
           );
         },
       ),
+    );
+  }
+}
+
+/// The tab icon, with the number of unread messages on the chats tab.
+class _TabIcon extends StatelessWidget {
+  final HomeTab tab;
+  final int unreadCount;
+
+  const _TabIcon({required this.tab, required this.unreadCount});
+
+  @override
+  Widget build(BuildContext context) {
+    if (tab != HomeTab.chats || unreadCount == 0) {
+      return Icon(tab.icon);
+    }
+    return Badge(
+      label: Text(unreadCount > 99 ? '99+' : '$unreadCount'),
+      child: Icon(tab.icon),
     );
   }
 }

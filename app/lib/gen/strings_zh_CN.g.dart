@@ -872,6 +872,8 @@ class Translations$chatPage$zh_CN extends Translations$chatPage$en {
   @override
   String get deleteConversation => '删除会话';
   @override
+  String get selectConversation => '选择一个会话或附近的设备。';
+  @override
   String get deleteConversationContent => '将删除与该设备的聊天记录，已接收的文件会保留。';
   @override
   late final Translations$chatPage$state$zh_CN state = Translations$chatPage$state$zh_CN.internal(_root);

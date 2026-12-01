@@ -601,6 +601,7 @@
     "fileCount": "{count} files",
     "incomingWaiting": "Accept or decline in the receive dialog.",
     "deleteConversation": "Delete conversation",
+    "selectConversation": "Select a conversation or a nearby device.",
     "deleteConversationContent": "The chat history with this device will be deleted. Received files are kept.",
     "state": {
       "waitingAccept": "Waiting for acceptance",

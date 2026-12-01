@@ -987,6 +987,9 @@ class Translations$chatPage$en {
   /// en: 'Delete conversation'
   String get deleteConversation => 'Delete conversation';
 
+  /// en: 'Select a conversation or a nearby device.'
+  String get selectConversation => 'Select a conversation or a nearby device.';
+
   /// en: 'The chat history with this device will be deleted. Received files are kept.'
   String get deleteConversationContent => 'The chat history with this device will be deleted. Received files are kept.';
 
