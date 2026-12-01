@@ -9,13 +9,13 @@ import 'package:localsend_app/config/refena.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/assets.gen.dart';
 import 'package:localsend_app/pages/changelog_page.dart';
-import 'package:localsend_app/pages/home_page.dart';
-import 'package:localsend_app/pages/home_page_controller.dart';
+import 'package:localsend_app/pages/chat/chat_share_page.dart';
 import 'package:localsend_app/pages/whats_new_page.dart';
 import 'package:localsend_app/provider/animation_provider.dart';
 import 'package:localsend_app/provider/app_arguments_provider.dart';
 import 'package:localsend_app/provider/chat/chat_store.dart';
 import 'package:localsend_app/provider/chat/conversation_provider.dart';
+import 'package:localsend_app/provider/chat/legacy_history_import.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
@@ -36,7 +36,6 @@ import 'package:localsend_app/util/native/cache_helper.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart';
 import 'package:localsend_app/util/native/chat_directory.dart';
 import 'package:localsend_app/util/native/context_menu_helper.dart';
-import 'package:localsend_app/util/native/cross_file_converters.dart';
 import 'package:localsend_app/util/native/device_info_helper.dart';
 import 'package:localsend_app/util/native/exit_helper.dart';
 import 'package:localsend_app/util/native/macos_channel.dart';
@@ -161,10 +160,12 @@ Future<RefenaContainer> preInit(List<String> args) async {
 
   ChatStore chatStore;
   try {
-    chatStore = await FileChatStore.open(
-      await getChatDirectory(portable: persistenceService.isPortableMode()),
-      enabled: persistenceService.isSaveToHistory,
-    );
+    final chatDirectory = await getChatDirectory(portable: persistenceService.isPortableMode());
+    var fileChatStore = await FileChatStore.open(chatDirectory, enabled: persistenceService.isSaveToHistory);
+    if (persistenceService.isChatHistoryImportPending()) {
+      fileChatStore = await _importLegacyReceiveHistory(persistenceService, fileChatStore);
+    }
+    chatStore = fileChatStore;
   } catch (e) {
     _logger.warning('Could not open the chat history', e);
     chatStore = InMemoryChatStore();
@@ -215,6 +216,30 @@ Future<RefenaContainer> preInit(List<String> args) async {
   await container.redux(parentIsolateProvider).dispatchAsync(IsolateSetupAction());
 
   return container;
+}
+
+/// Imports the receive history of older versions into the chat history once (migration 5).
+/// Returns the store with the imported messages loaded.
+Future<FileChatStore> _importLegacyReceiveHistory(PersistenceService persistence, FileChatStore store) async {
+  try {
+    if (persistence.isSaveToHistory()) {
+      final import = buildLegacyImport(
+        history: persistence.getReceiveHistory(),
+        favorites: persistence.getFavorites(),
+        existing: store.initial,
+      );
+      if (import.isNotEmpty) {
+        await writeLegacyImport(store, import);
+        _logger.info('Imported ${import.values.fold(0, (sum, m) => sum + m.length)} entries of the receive history into the chat');
+        store = await FileChatStore.open(store.directory, enabled: persistence.isSaveToHistory);
+      }
+    }
+  } catch (e, st) {
+    // Not worth a retry on every start: the receive history stays available on the receive tab.
+    _logger.warning('Could not import the receive history', e, st);
+  }
+  await persistence.setChatHistoryImportDone();
+  return store;
 }
 
 StreamSubscription? _sharedMediaSubscription;
@@ -277,10 +302,11 @@ Future<void> postInit(BuildContext context, Ref ref, bool appStart) async {
 
       // handle dropped strings
       pendingStringsStream.listen((pendingStrings) {
-        for (final string in pendingStrings) {
-          ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: string));
-        }
-        ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send));
+        // ignore: discarded_futures
+        openChatSharePage(ref, [
+          for (final string in pendingStrings)
+            if (string.trim().isNotEmpty) createMessageCrossFile(string),
+        ]);
       });
 
       await setupMethodCallHandler();
@@ -374,20 +400,8 @@ class _HandleShareIntentAction extends AsyncGlobalAction {
 
   @override
   Future<void> reduce() async {
-    final message = payload.content;
-    if (message != null && message.trim().isNotEmpty) {
-      ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: message));
-    }
-    await ref
-        .redux(selectedSendingFilesProvider)
-        .dispatchAsync(
-          AddFilesAction(
-            files: payload.attachments?.where((a) => a != null).cast<SharedAttachment>() ?? <SharedAttachment>[],
-            converter: CrossFileConverters.convertSharedAttachment,
-          ),
-        );
-
-    ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send));
+    // Picks the conversation, see [ChatSharePage].
+    unawaited(openChatSharePage(ref, await crossFilesFromSharedMedia(payload)));
   }
 }
 
@@ -400,9 +414,6 @@ class _HandleAppStartArgumentsAction extends AsyncGlobalAction {
 
   @override
   Future<void> reduce() async {
-    final filesAdded = await ref.redux(selectedSendingFilesProvider).dispatchAsyncTakeResult(LoadSelectionFromArgsAction(args));
-    if (filesAdded) {
-      ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send));
-    }
+    unawaited(openChatSharePage(ref, await crossFilesFromArgs(args)));
   }
 }

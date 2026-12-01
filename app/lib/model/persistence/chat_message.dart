@@ -117,6 +117,10 @@ class ChatMessage with ChatMessageMappable {
   /// Creation time in UTC.
   final DateTime timestamp;
 
+  /// The alias of the sender, only set for messages imported from the old receive history
+  /// that could not be assigned to a device (see [legacyPeerKey]).
+  final String? senderAlias;
+
   const ChatMessage({
     required this.id,
     required this.peerKey,
@@ -128,12 +132,17 @@ class ChatMessage with ChatMessageMappable {
     required this.state,
     required this.errorMessage,
     required this.timestamp,
+    this.senderAlias,
   });
 
   int get totalSize => attachments.fold(0, (sum, a) => sum + a.size);
 
   static const fromJson = ChatMessageMapper.fromJson;
 }
+
+/// The conversation of received files and messages imported from the old receive history
+/// whose sender could not be matched to a favorite device.
+const legacyPeerKey = 'legacy:receive-history';
 
 /// The key identifying a peer across sessions.
 /// The fingerprint is stable while alias and IP may change.

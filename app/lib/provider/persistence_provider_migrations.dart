@@ -1,6 +1,6 @@
 part of 'persistence_provider.dart';
 
-const _latestVersion = 4;
+const _latestVersion = 5;
 
 Future<void> _runMigrations(int from) async {
   if (from < 2) {
@@ -14,6 +14,10 @@ Future<void> _runMigrations(int from) async {
   if (from < 4) {
     await _migrate4();
     await SharedPreferencesStorePlatform.instance.setValue('Int', 'flutter.$_version', 4);
+  }
+  if (from < 5) {
+    await _migrate5();
+    await SharedPreferencesStorePlatform.instance.setValue('Int', 'flutter.$_version', 5);
   }
 }
 
@@ -63,4 +67,12 @@ Future<void> _migrate4() async {
     final quickSave = value ? QuickSaveMode.on : QuickSaveMode.paired;
     await SharedPreferencesStorePlatform.instance.setValue('String', 'flutter.$_quickSave', quickSave.name);
   }
+}
+
+/// The receive history becomes part of the chat history.
+/// The chat history is stored in its own files, so the import itself runs
+/// once the chat store has been opened (see `importLegacyReceiveHistory` in `init.dart`).
+Future<void> _migrate5() async {
+  _logger.info('Migrating to version 5');
+  await SharedPreferencesStorePlatform.instance.setValue('Bool', 'flutter.$_chatHistoryImportPending', true);
 }

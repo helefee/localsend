@@ -876,6 +876,16 @@ class Translations$chatPage$zh_CN extends Translations$chatPage$en {
   @override
   String get deleteConversationContent => '将删除与该设备的聊天记录，已接收的文件会保留。';
   @override
+  String get resend => '重新发送';
+  @override
+  String get filesUnavailable => '文件已不存在。';
+  @override
+  String dropToSend({required Object alias}) => '松开即可发送给 ${alias}';
+  @override
+  late final Translations$chatPage$share$zh_CN share = Translations$chatPage$share$zh_CN.internal(_root);
+  @override
+  late final Translations$chatPage$legacy$zh_CN legacy = Translations$chatPage$legacy$zh_CN.internal(_root);
+  @override
   late final Translations$chatPage$state$zh_CN state = Translations$chatPage$state$zh_CN.internal(_root);
 }
 
@@ -1640,6 +1650,36 @@ class Translations$dialogs$zoom$zh_CN extends Translations$dialogs$zoom$en {
   // Translations
   @override
   String get title => 'URL';
+}
+
+// Path: chatPage.share
+class Translations$chatPage$share$zh_CN extends Translations$chatPage$share$en {
+  Translations$chatPage$share$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+
+  final TranslationsZhCn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get title => '发送到…';
+  @override
+  String get searching => '正在查找附近设备…';
+  @override
+  String get openSendTab => '在“发送”标签中打开';
+  @override
+  String get openSendTabHint => '在那里调整文件或选择设备。';
+}
+
+// Path: chatPage.legacy
+class Translations$chatPage$legacy$zh_CN extends Translations$chatPage$legacy$en {
+  Translations$chatPage$legacy$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+
+  final TranslationsZhCn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get title => '早期接收记录';
+  @override
+  String get hint => '从旧版本的接收历史导入。不在收藏中的发送方无法对应到具体设备。';
 }
 
 // Path: chatPage.state

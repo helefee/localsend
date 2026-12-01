@@ -5,8 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
 import 'package:localsend_app/model/state/server/receiving_file.dart';
+import 'package:localsend_app/pages/chat/chat_share_page.dart';
 import 'package:localsend_app/pages/home_page.dart';
-import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/pages/progress_page.dart';
 import 'package:localsend_app/pages/receive_page.dart';
 import 'package:localsend_app/provider/chat/incoming_request_router.dart';
@@ -142,15 +142,20 @@ class ReceiveController {
     }
 
     if (quickSave) {
-      // Push before accepting: the permission request in [acceptFileRequest] may block for a while.
-      // ignore: use_build_context_synchronously, unawaited_futures
-      Routerino.context.pushImmediately(
-        () => ProgressPage(
-          showAppBar: false,
-          closeSessionOnClose: true,
-          sessionId: sessionId,
-        ),
-      );
+      if (tryHandleRequestInChat(server.ref, server.getState().session!, webUpload: server.getState().webUpload)) {
+        // The chat is visible: the progress is shown in the bubble.
+        _chatSessionId = sessionId;
+      } else {
+        // Push before accepting: the permission request in [acceptFileRequest] may block for a while.
+        // ignore: use_build_context_synchronously, unawaited_futures
+        Routerino.context.pushImmediately(
+          () => ProgressPage(
+            showAppBar: false,
+            closeSessionOnClose: true,
+            sessionId: sessionId,
+          ),
+        );
+      }
 
       // accept all files
       await acceptFileRequest({
@@ -295,10 +300,18 @@ class ReceiveController {
     return true;
   }
 
+  /// How long a session handled in the chat is kept open after some files failed.
+  /// The sender can retry the failed files in the meantime; afterwards the session is closed,
+  /// so it does not block new requests.
+  @visibleForTesting
+  static Duration failedSessionCloseDelay = const Duration(seconds: 30);
+
+  Timer? _failedSessionCloseTimer;
+
   /// Called on every change of the receive session.
   /// Sessions handled in the chat are closed automatically once they are over,
   /// because there is no page whose close button would do it.
-  /// Sessions with failed files are kept open, so the sender can retry them.
+  /// Sessions with failed files are closed after [failedSessionCloseDelay].
   void onSessionChanged(ReceiveSessionState? prev, ReceiveSessionState? next) {
     final chatSessionId = _chatSessionId;
     if (chatSessionId == null) {
@@ -306,17 +319,29 @@ class ReceiveController {
     }
     if (next == null || next.sessionId != chatSessionId) {
       _chatSessionId = null;
+      _failedSessionCloseTimer?.cancel();
+      _failedSessionCloseTimer = null;
       return;
     }
+    if (prev?.status == next.status) {
+      return;
+    }
+    _failedSessionCloseTimer?.cancel();
+    _failedSessionCloseTimer = null;
+
+    void closeIfUnchanged() {
+      final current = server.getStateOrNull()?.session;
+      if (current != null && current.sessionId == chatSessionId && current.status == next.status) {
+        closeSession();
+      }
+    }
+
     const closeStates = {SessionStatus.finished, SessionStatus.canceledBySender, SessionStatus.canceledByReceiver, SessionStatus.declined};
-    if (prev?.status != next.status && closeStates.contains(next.status)) {
+    if (closeStates.contains(next.status)) {
       // Close after the current event (e.g. the response to the sender) has been handled.
-      Future.delayed(Duration.zero, () {
-        final current = server.getStateOrNull()?.session;
-        if (current != null && current.sessionId == chatSessionId && current.status == next.status) {
-          closeSession();
-        }
-      });
+      Future.delayed(Duration.zero, closeIfUnchanged);
+    } else if (next.status == SessionStatus.finishedWithErrors) {
+      _failedSessionCloseTimer = Timer(failedSessionCloseDelay, closeIfUnchanged);
     }
   }
 
@@ -507,7 +532,9 @@ class ReceiveController {
           quickSave = true;
         }
       }
-      if (quickSave) {
+      // Shown in the chat: the session is closed by [onSessionChanged] and the files can be opened from the bubble.
+      final shownInChat = _chatSessionId == session.sessionId;
+      if (quickSave && !shownInChat) {
         // close the session **after** the response has been sent
         Future.delayed(Duration.zero, () {
           closeSession();
@@ -600,12 +627,9 @@ class ReceiveController {
       return;
     }
 
-    // ignore: unawaited_futures, discarded_futures
-    server.ref.redux(selectedSendingFilesProvider).dispatchAsyncTakeResult(LoadSelectionFromArgsAction(args)).then((filesAdded) {
-      if (filesAdded) {
-        server.ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send));
-      }
-    });
+    // Picks the conversation, see [ChatSharePage].
+    // ignore: discarded_futures
+    crossFilesFromArgs(args).then((files) => openChatSharePage(server.ref, files));
   }
 
   /// Accepts the file request with the given [fileNameMap] (file id -> desired file name).

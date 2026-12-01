@@ -2,22 +2,30 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/chat_message.dart';
+import 'package:localsend_app/provider/chat/chat_send.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
+import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/util/file_type_ext.dart';
 import 'package:localsend_app/util/native/open_file.dart';
 import 'package:localsend_app/util/system_date_time_formatter.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
+import 'package:localsend_app/widget/dialogs/cancel_session_dialog.dart';
+import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:localsend_isolates/util/file_size_helper.dart';
 import 'package:refena_flutter/refena_flutter.dart';
+import 'package:routerino/routerino.dart';
 
 /// One message in the timeline of a conversation.
 /// Outgoing messages are aligned to the end, incoming ones to the start.
 class MessageBubble extends StatelessWidget {
   final ChatMessage message;
 
-  const MessageBubble({required this.message, super.key});
+  /// The device of the conversation, needed to send a message again. Null if it is not nearby.
+  final Device? device;
+
+  const MessageBubble({required this.message, this.device, super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -43,12 +51,18 @@ class MessageBubble extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (message.senderAlias != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(message.senderAlias!, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: colorScheme.primary)),
+                    ),
                   if (message.kind == MessageKind.text)
                     _TextContent(text: message.text ?? '')
                   else
                     for (final attachment in message.attachments) _AttachmentRow(message: message, attachment: attachment),
                   if (message.direction == MessageDirection.incoming && message.state == MessageState.waitingAccept && message.sessionId != null)
                     _RequestActions(sessionId: message.sessionId!),
+                  _TransferActions(message: message, device: device),
                   const SizedBox(height: 4),
                   _Footer(message: message),
                 ],
@@ -151,6 +165,81 @@ final waitingRequestIdProvider = ViewProvider<String?>((ref) {
     }),
   );
 });
+
+/// The sessions that can be canceled from the chat:
+/// running send sessions and the receive session while files are being transferred.
+final cancelableSessionsProvider = ViewProvider<Set<String>>((ref) {
+  final sendSessions = ref.watch(sendProvider);
+  final receivingId = ref.watch(
+    serverProvider.select((s) {
+      final session = s?.session;
+      return session != null && session.status == SessionStatus.sending ? session.sessionId : null;
+    }),
+  );
+  return {
+    for (final session in sendSessions.values)
+      if (session.status == SessionStatus.waiting || session.status == SessionStatus.sending) session.sessionId,
+    ?receivingId,
+  };
+});
+
+/// Cancel (running transfer) or send again (outgoing message that did not go through).
+class _TransferActions extends StatelessWidget {
+  final ChatMessage message;
+  final Device? device;
+
+  const _TransferActions({required this.message, required this.device});
+
+  Future<void> _cancel(BuildContext context, String sessionId) async {
+    if (message.state == MessageState.transferring) {
+      final confirmed = await context.pushBottomSheet(() => const CancelSessionDialog());
+      if (confirmed != true || !context.mounted) {
+        return;
+      }
+    }
+    final ref = context.ref;
+    if (message.direction == MessageDirection.outgoing) {
+      ref.notifier(sendProvider).cancelSession(sessionId);
+      return;
+    }
+    final session = ref.read(serverProvider)?.session;
+    if (session != null && session.sessionId == sessionId && session.status == SessionStatus.sending) {
+      ref.notifier(serverProvider).cancelSession();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sessionId = message.sessionId;
+    final Widget button;
+    if (!message.state.isFinal) {
+      if (sessionId == null || !context.ref.watch(cancelableSessionsProvider).contains(sessionId)) {
+        return const SizedBox.shrink();
+      }
+      button = TextButton.icon(
+        onPressed: () async => await _cancel(context, sessionId),
+        icon: const Icon(Icons.close, size: 18),
+        label: Text(t.general.cancel),
+      );
+    } else if (canResend(message)) {
+      final target = device;
+      button = TextButton.icon(
+        onPressed: target == null
+            ? null
+            : () {
+                if (!resendMessage(context.ref, target, message)) {
+                  context.showSnackBar(t.chatPage.filesUnavailable);
+                }
+              },
+        icon: const Icon(Icons.refresh, size: 18),
+        label: Text(t.chatPage.resend),
+      );
+    } else {
+      return const SizedBox.shrink();
+    }
+    return Align(alignment: AlignmentDirectional.centerEnd, child: button);
+  }
+}
 
 /// Accept / decline buttons of an incoming request.
 /// Shown only while the request is still waiting on the server.

@@ -91,7 +91,8 @@ class ChatRecorder {
         if (_recorded[next.sessionId] == message.state) {
           return;
         }
-        if (_recorded[next.sessionId]?.isFinal == true) {
+        final last = _recorded[next.sessionId];
+        if (last != null && last.isFinal && !_isRetry(last, next)) {
           return;
         }
         _recorded[next.sessionId] = message.state;
@@ -100,6 +101,13 @@ class ChatRecorder {
     } catch (e, st) {
       _logger.warning('Could not record receive session', e, st);
     }
+  }
+
+  /// The sender may retry failed files while the session is still open.
+  static bool _isRetry(MessageState last, ReceiveSessionState next) {
+    const retryable = {MessageState.partial, MessageState.failed};
+    const retryStates = {SessionStatus.sending, SessionStatus.finished, SessionStatus.finishedWithErrors};
+    return retryable.contains(last) && retryStates.contains(next.status);
   }
 
   ChatPeer _peerOfSend(SendSessionState session) {

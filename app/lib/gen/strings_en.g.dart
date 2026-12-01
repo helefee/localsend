@@ -993,6 +993,17 @@ class Translations$chatPage$en {
   /// en: 'The chat history with this device will be deleted. Received files are kept.'
   String get deleteConversationContent => 'The chat history with this device will be deleted. Received files are kept.';
 
+  /// en: 'Send again'
+  String get resend => 'Send again';
+
+  /// en: 'The files are no longer available.'
+  String get filesUnavailable => 'The files are no longer available.';
+
+  /// en: 'Drop to send to {alias}'
+  String dropToSend({required Object alias}) => 'Drop to send to ${alias}';
+
+  late final Translations$chatPage$share$en share = Translations$chatPage$share$en.internal(_root);
+  late final Translations$chatPage$legacy$en legacy = Translations$chatPage$legacy$en.internal(_root);
   late final Translations$chatPage$state$en state = Translations$chatPage$state$en.internal(_root);
 }
 
@@ -1926,6 +1937,43 @@ class Translations$dialogs$zoom$en {
 
   /// en: 'URL'
   String get title => 'URL';
+}
+
+// Path: chatPage.share
+class Translations$chatPage$share$en {
+  Translations$chatPage$share$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Send to…'
+  String get title => 'Send to…';
+
+  /// en: 'Looking for nearby devices…'
+  String get searching => 'Looking for nearby devices…';
+
+  /// en: 'Open in the Send tab'
+  String get openSendTab => 'Open in the Send tab';
+
+  /// en: 'Choose the files or the device there.'
+  String get openSendTabHint => 'Choose the files or the device there.';
+}
+
+// Path: chatPage.legacy
+class Translations$chatPage$legacy$en {
+  Translations$chatPage$legacy$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Earlier receive history'
+  String get title => 'Earlier receive history';
+
+  /// en: 'Imported from the receive history of an earlier version. Senders that are not among your favorites cannot be assigned to a device.'
+  String get hint =>
+      'Imported from the receive history of an earlier version. Senders that are not among your favorites cannot be assigned to a device.';
 }
 
 // Path: chatPage.state

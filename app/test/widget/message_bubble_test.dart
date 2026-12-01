@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/chat_message.dart';
 import 'package:localsend_app/widget/chat/message_bubble.dart';
+import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:system_date_time_format/system_date_time_format.dart';
@@ -27,17 +28,17 @@ ChatMessage _message({
   timestamp: DateTime.utc(2026, 12, 1, 12),
 );
 
-ChatAttachment _attachment(String name, {AttachmentStatus? status}) => ChatAttachment(
+ChatAttachment _attachment(String name, {AttachmentStatus? status, String? path}) => ChatAttachment(
   fileId: name,
   fileName: name,
   fileType: FileType.image,
   size: 2048,
-  path: null,
+  path: path,
   savedToGallery: false,
   status: status,
 );
 
-Future<void> _pump(WidgetTester tester, ChatMessage message, {String? waitingRequestId}) async {
+Future<void> _pump(WidgetTester tester, ChatMessage message, {String? waitingRequestId, Set<String> cancelable = const {}, Device? device}) async {
   const channel = MethodChannel('system_date_time_format');
   tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
     return switch (call.method) {
@@ -48,12 +49,19 @@ Future<void> _pump(WidgetTester tester, ChatMessage message, {String? waitingReq
   });
   addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
 
+  // A new scope, so the overrides apply when called twice in a test.
+  await tester.pumpWidget(const SizedBox());
   await tester.pumpWidget(
     RefenaScope(
-      overrides: [waitingRequestIdProvider.overrideWithBuilder((ref) => waitingRequestId)],
+      overrides: [
+        waitingRequestIdProvider.overrideWithBuilder((ref) => waitingRequestId),
+        cancelableSessionsProvider.overrideWithBuilder((ref) => cancelable),
+      ],
       child: SDTFScope(
         child: MaterialApp(
-          home: Scaffold(body: MessageBubble(message: message)),
+          home: Scaffold(
+            body: MessageBubble(message: message, device: device),
+          ),
         ),
       ),
     ),
@@ -126,5 +134,56 @@ void main() {
     );
     expect(find.text(t.general.accept), findsNothing);
     expect(find.text(t.general.decline), findsNothing);
+  });
+
+  testWidgets('a running transfer can be canceled while its session is live', (tester) async {
+    final message = _message(
+      direction: MessageDirection.outgoing,
+      kind: MessageKind.files,
+      state: MessageState.transferring,
+      attachments: [_attachment('a.jpg')],
+    );
+    await _pump(tester, message, cancelable: {'session'});
+    expect(find.text(t.general.cancel), findsOneWidget);
+
+    await _pump(tester, message);
+    expect(find.text(t.general.cancel), findsNothing);
+  });
+
+  testWidgets('a failed outgoing message can be sent again when the device is nearby', (tester) async {
+    final message = _message(
+      direction: MessageDirection.outgoing,
+      kind: MessageKind.files,
+      state: MessageState.failed,
+      attachments: [_attachment('a.jpg', status: AttachmentStatus.failed, path: '/pictures/a.jpg')],
+    );
+    await _pump(tester, message, device: Device.empty);
+    expect(find.text(t.chatPage.resend), findsOneWidget);
+    expect(tester.widget<TextButton>(find.byWidgetPredicate((w) => w is TextButton)).onPressed, isNotNull);
+
+    await _pump(tester, message);
+    expect(tester.widget<TextButton>(find.byWidgetPredicate((w) => w is TextButton)).onPressed, isNull, reason: 'device not nearby');
+  });
+
+  testWidgets('a received message cannot be sent again', (tester) async {
+    await _pump(
+      tester,
+      _message(
+        direction: MessageDirection.incoming,
+        kind: MessageKind.files,
+        state: MessageState.failed,
+        attachments: [_attachment('a.jpg', status: AttachmentStatus.failed, path: '/downloads/a.jpg')],
+      ),
+      device: Device.empty,
+    );
+    expect(find.text(t.chatPage.resend), findsNothing);
+  });
+
+  testWidgets('an imported message shows the alias of its sender', (tester) async {
+    await _pump(
+      tester,
+      _message(direction: MessageDirection.incoming, kind: MessageKind.text, state: MessageState.done, text: 'Hi').copyWith(senderAlias: 'Old Phone'),
+    );
+    expect(find.text('Old Phone'), findsOneWidget);
   });
 }

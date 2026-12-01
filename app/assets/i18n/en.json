@@ -603,6 +603,19 @@
     "deleteConversation": "Delete conversation",
     "selectConversation": "Select a conversation or a nearby device.",
     "deleteConversationContent": "The chat history with this device will be deleted. Received files are kept.",
+    "resend": "Send again",
+    "filesUnavailable": "The files are no longer available.",
+    "dropToSend": "Drop to send to {alias}",
+    "share": {
+      "title": "Send to…",
+      "searching": "Looking for nearby devices…",
+      "openSendTab": "Open in the Send tab",
+      "openSendTabHint": "Choose the files or the device there."
+    },
+    "legacy": {
+      "title": "Earlier receive history",
+      "hint": "Imported from the receive history of an earlier version. Senders that are not among your favorites cannot be assigned to a device."
+    },
     "state": {
       "waitingAccept": "Waiting for acceptance",
       "transferring": "Transferring",

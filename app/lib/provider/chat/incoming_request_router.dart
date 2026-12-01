@@ -1,13 +1,11 @@
 import 'package:flutter/widgets.dart';
 import 'package:localsend_app/model/persistence/chat_message.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
-import 'package:localsend_app/pages/chat/chat_thread_page.dart';
+import 'package:localsend_app/pages/chat/chat_navigation.dart';
 import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/pages/home_page_controller.dart';
-import 'package:localsend_app/pages/tabs/chats_tab.dart';
 import 'package:localsend_app/provider/chat/conversation_provider.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
-import 'package:localsend_app/widget/responsive_builder.dart';
 import 'package:logging/logging.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
@@ -65,13 +63,7 @@ bool tryHandleRequestInChat(Ref ref, ReceiveSessionState session, {required bool
     }
 
     if (openPeerKey != peerKey) {
-      final width = MediaQuery.sizeOf(navigator.context).width;
-      if (SizingInformation(width).isMobile) {
-        // ignore: discarded_futures
-        Routerino.context.push(() => ChatThreadPage(peerKey: peerKey, device: session.sender));
-      } else {
-        ref.notifier(chatSelectionProvider).setState((_) => ChatSelection(peerKey: peerKey, device: session.sender));
-      }
+      showConversation(ref, peerKey: peerKey, device: session.sender);
     }
     return true;
   } catch (e, st) {

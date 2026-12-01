@@ -153,7 +153,9 @@ void main() {
       expect(state!.session, isNull);
     });
 
-    test('a session with failed files stays open for a retry', () async {
+    test('a session with failed files stays open for a retry, then it is closed', () async {
+      ReceiveController.failedSessionCloseDelay = const Duration(milliseconds: 20);
+      addTearDown(() => ReceiveController.failedSessionCloseDelay = const Duration(seconds: 30));
       controller.debugChatSessionId = 'r1';
       final prev = state!.session!;
       state = state!.copyWith(session: prev.copyWith(status: SessionStatus.finishedWithErrors));
@@ -161,6 +163,25 @@ void main() {
 
       await Future<void>.delayed(Duration.zero);
       expect(state!.session, isNotNull);
+
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+      expect(state!.session, isNull);
+    });
+
+    test('a retry by the sender keeps the session open', () async {
+      ReceiveController.failedSessionCloseDelay = const Duration(milliseconds: 20);
+      addTearDown(() => ReceiveController.failedSessionCloseDelay = const Duration(seconds: 30));
+      controller.debugChatSessionId = 'r1';
+      final waiting = state!.session!;
+      final failed = waiting.copyWith(status: SessionStatus.finishedWithErrors);
+      state = state!.copyWith(session: failed);
+      controller.onSessionChanged(waiting, failed);
+      final retrying = failed.copyWith(status: SessionStatus.sending);
+      state = state!.copyWith(session: retrying);
+      controller.onSessionChanged(failed, retrying);
+
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+      expect(state!.session?.status, SessionStatus.sending);
     });
   });
 }

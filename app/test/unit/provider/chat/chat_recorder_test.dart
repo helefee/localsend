@@ -207,6 +207,18 @@ void main() {
       expect(messages().single.attachments.single.path, '/downloads/a.jpg');
     });
 
+    test('a failed file retried by the sender updates the message', () {
+      final file = _file('a');
+      final failed = _receive(SessionStatus.finishedWithErrors, [_receiving(file, desiredName: 'a.jpg', error: 'checksum')]);
+      final retrying = _receive(SessionStatus.sending, [_receiving(file, desiredName: 'a.jpg')]);
+      final finished = _receive(SessionStatus.finished, [_receiving(file, desiredName: 'a.jpg', path: '/downloads/a.jpg')]);
+      recorder.onReceiveSessionChanged(null, failed);
+      expect(ref.read(conversationProvider).messagesOf('peer').single.state, MessageState.failed);
+      recorder.onReceiveSessionChanged(failed, retrying);
+      recorder.onReceiveSessionChanged(retrying, finished);
+      expect(ref.read(conversationProvider).messagesOf('peer').single.state, MessageState.done);
+    });
+
     test('an open conversation does not count unread messages', () {
       ref.redux(conversationProvider).dispatch(OpenConversationAction('peer'));
       recorder.onReceiveSessionChanged(null, _receive(SessionStatus.waiting, [_receiving(_file('t', type: FileType.text, preview: 'Hi'))]));

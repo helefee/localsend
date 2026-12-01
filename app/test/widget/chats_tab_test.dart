@@ -6,6 +6,7 @@ import 'package:localsend_app/model/persistence/chat_message.dart';
 import 'package:localsend_app/model/persistence/conversation.dart';
 import 'package:localsend_app/pages/chat/chat_list_view.dart';
 import 'package:localsend_app/pages/chat/chat_thread_page.dart';
+import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/pages/tabs/chats_tab.dart';
 import 'package:localsend_app/provider/chat/chat_store.dart';
 import 'package:localsend_app/provider/chat/conversation_provider.dart';
@@ -49,7 +50,7 @@ class _Store extends InMemoryChatStore {
   );
 }
 
-Future<RefenaContainer> _pump(WidgetTester tester, Size size) async {
+Future<RefenaContainer> _pump(WidgetTester tester, Size size, {Map<String, Device> nearby = const {}}) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -68,7 +69,7 @@ Future<RefenaContainer> _pump(WidgetTester tester, Size size) async {
   final container = RefenaContainer(
     overrides: [
       chatStoreProvider.overrideWithValue(_Store()),
-      chatNearbyDevicesProvider.overrideWithBuilder((ref) => const <String, Device>{}),
+      chatNearbyDevicesProvider.overrideWithBuilder((ref) => nearby),
     ],
   );
   await tester.pumpWidget(
@@ -121,5 +122,18 @@ void main() {
     expect(container.read(conversationProvider).openPeerKey, isNull);
     // The selection of the two-pane layout is not used on phones.
     expect(container.read(chatSelectionProvider), isNull);
+  });
+
+  testWidgets('a conversation pushed on a narrow window shows the drop hint', (tester) async {
+    final device = Device.empty.copyWith(fingerprint: 'peer', alias: 'Nice Banana', ip: '192.168.1.2');
+    final container = await _pump(tester, const Size(400, 800), nearby: {'peer': device});
+    await tester.tap(find.text('Nice Banana'));
+    await tester.pumpAndSettle();
+    expect(find.text(t.chatPage.dropToSend(alias: 'Nice Banana')), findsNothing);
+
+    container.notifier(chatDropHoverProvider).setState((_) => true);
+    await tester.pump();
+    expect(find.text(t.chatPage.dropToSend(alias: 'Nice Banana')), findsOneWidget);
+    expect(chatDropTarget(currentTab: HomeTab.chats, chat: container.read(conversationProvider), nearby: {'peer': device}), device);
   });
 }
