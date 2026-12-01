@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:localsend_app/model/cross_file.dart';
+import 'package:localsend_app/model/persistence/chat_message.dart';
 import 'package:localsend_app/model/state/settings_state.dart';
+import 'package:localsend_app/provider/chat/conversation_provider.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
@@ -141,6 +143,15 @@ void main() {
     expect(ref.read(sendProvider), isEmpty);
     expect(ref.read(fileTransferProvider).getData(), isEmpty);
     expect(client.canceledSessions, ['remote-session']);
+
+    // The canceled session is kept in the chat history.
+    final messages = ref.read(conversationProvider).messagesOf('target');
+    expect(messages, hasLength(1));
+    expect(messages.single.id, sessionId);
+    expect(messages.single.direction, MessageDirection.outgoing);
+    expect(messages.single.kind, MessageKind.text);
+    expect(messages.single.text, 'a');
+    expect(messages.single.state, MessageState.canceled);
   });
 
   for (final text in ['Hello, 你好 👋', 'a' * 16384, 'a' * 105000, '中' * 6000]) {

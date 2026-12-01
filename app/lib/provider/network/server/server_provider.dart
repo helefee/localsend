@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show protected;
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/state/server/server_state.dart';
 import 'package:localsend_app/model/state/server/web_share_state.dart';
+import 'package:localsend_app/provider/chat/chat_recorder.dart';
 import 'package:localsend_app/provider/network/server/controller/receive_controller.dart';
 import 'package:localsend_app/provider/network/server/controller/send_controller.dart';
 import 'package:localsend_app/provider/network/server/server_utils.dart';
@@ -77,9 +79,20 @@ class ServerService extends Notifier<ServerState?> {
 
   ServerService();
 
+  /// Records the receive sessions as chat messages.
+  late final _chatRecorder = ChatRecorder(() => ref);
+
   @override
   ServerState? init() {
     return null;
+  }
+
+  @override
+  @protected
+  set state(ServerState? value) {
+    final prev = state;
+    super.state = value;
+    _chatRecorder.onReceiveSessionChanged(prev?.session, value?.session);
   }
 
   /// The default (equality) strategy runs the dart_mappable deep equality which

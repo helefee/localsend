@@ -14,6 +14,9 @@ class SharedPreferencesPortable extends SharedPreferencesFile {
   SharedPreferencesPortable() : super(filePath: _getSettingsPathFromExecutable(), beautify: true);
 }
 
+/// Returns the absolute path to the portable settings.json file.
+String portableSettingsPath() => _getSettingsPathFromExecutable();
+
 /// Returns the absolute path to the settings.json file next to the executable.
 String _getSettingsPathFromExecutable() {
   return buildSettingsPath(
