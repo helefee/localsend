@@ -35,7 +35,10 @@ import 'package:routerino/routerino.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class SettingsTab extends StatelessWidget {
-  const SettingsTab();
+  /// When false, the in-page title is omitted (an [AppBar] already shows it).
+  final bool showHeader;
+
+  const SettingsTab({this.showHeader = true});
 
   @override
   Widget build(BuildContext context) {
@@ -44,13 +47,15 @@ class SettingsTab extends StatelessWidget {
       builder: (context, vm) {
         final ref = context.ref;
         return ResponsiveListView(
-          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 40),
+          padding: EdgeInsets.symmetric(horizontal: 15, vertical: showHeader ? 40 : 16),
           children: [
-            Padding(
-              padding: const EdgeInsets.only(left: 8),
-              child: Text(t.settingsTab.title, style: Theme.of(context).textTheme.titleLarge, textAlign: TextAlign.center),
-            ),
-            const SizedBox(height: 30),
+            if (showHeader) ...[
+              Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: Text(t.settingsTab.title, style: Theme.of(context).textTheme.titleLarge, textAlign: TextAlign.center),
+              ),
+              const SizedBox(height: 30),
+            ],
             _SettingsSection(
               title: t.settingsTab.general.title,
               children: [

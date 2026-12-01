@@ -10,9 +10,6 @@ import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/util/device_type_ext.dart';
 import 'package:localsend_app/util/system_date_time_formatter.dart';
 import 'package:localsend_app/widget/chat/message_bubble.dart';
-import 'package:localsend_app/widget/chat/scan_button.dart';
-import 'package:localsend_app/widget/dialogs/address_input_dialog.dart';
-import 'package:localsend_app/widget/dialogs/favorite_dialog.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
@@ -35,7 +32,7 @@ String conversationTitle(String peerKey, String alias) => peerKey == legacyPeerK
 IconData conversationIcon(String peerKey, DeviceType deviceType) => peerKey == legacyPeerKey ? Icons.history : deviceType.icon;
 
 /// All conversations, latest first, plus nearby devices without a conversation.
-/// The nearby section also has the scan, the manual address and the favorites (formerly on the send tab).
+/// The scan, the manual address and the favorites are in [ChatListToolbar], not in this list.
 class ChatListView extends StatelessWidget {
   /// The highlighted conversation (two-pane layout).
   final String? selectedPeerKey;
@@ -57,13 +54,6 @@ class ChatListView extends StatelessWidget {
     this.header = const [],
     super.key,
   });
-
-  Future<void> _openFromDialog(BuildContext context, Widget dialog) async {
-    final device = await showDialog<Device?>(context: context, builder: (_) => dialog);
-    if (device != null) {
-      onOpen(peerKeyOf(fingerprint: device.fingerprint, ip: device.ip), device);
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -93,23 +83,8 @@ class ChatListView extends StatelessWidget {
           ),
         Padding(
           key: const ValueKey('nearby-header'),
-          padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 4, 0),
-          child: Row(
-            children: [
-              Expanded(child: Text(t.chatPage.nearby, style: Theme.of(context).textTheme.titleSmall)),
-              const ScanButton(),
-              IconButton(
-                tooltip: t.sendTab.manualSending,
-                icon: const Icon(Icons.ads_click),
-                onPressed: () async => await _openFromDialog(context, const AddressInputDialog()),
-              ),
-              IconButton(
-                tooltip: t.dialogs.favoriteDialog.title,
-                icon: const Icon(Icons.favorite_border),
-                onPressed: () async => await _openFromDialog(context, const FavoritesDialog()),
-              ),
-            ],
-          ),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+          child: Text(t.chatPage.nearby, style: Theme.of(context).textTheme.titleSmall),
         ),
         if (allNearby.isEmpty)
           Padding(

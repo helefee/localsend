@@ -652,6 +652,12 @@
       "sendHere": "Send here",
       "chooseDevice": "Send to…",
       "clear": "Clear"
+    },
+    "toolbar": {
+      "settings": "Settings",
+      "scan": "Search for nearby devices",
+      "manualAddress": "Connect to a device by address",
+      "favorites": "Favorite devices"
     }
   }
 }

@@ -897,6 +897,8 @@ class Translations$chatPage$zh_CN extends Translations$chatPage$en {
   late final Translations$chatPage$me$zh_CN me = Translations$chatPage$me$zh_CN.internal(_root);
   @override
   late final Translations$chatPage$pending$zh_CN pending = Translations$chatPage$pending$zh_CN.internal(_root);
+  @override
+  late final Translations$chatPage$toolbar$zh_CN toolbar = Translations$chatPage$toolbar$zh_CN.internal(_root);
 }
 
 // Path: receiveTab.infoBox
@@ -1773,6 +1775,23 @@ class Translations$chatPage$pending$zh_CN extends Translations$chatPage$pending$
   String get chooseDevice => '发送到…';
   @override
   String get clear => '清空';
+}
+
+// Path: chatPage.toolbar
+class Translations$chatPage$toolbar$zh_CN extends Translations$chatPage$toolbar$en {
+  Translations$chatPage$toolbar$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+
+  final TranslationsZhCn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get settings => '设置';
+  @override
+  String get scan => '搜索附近的设备';
+  @override
+  String get manualAddress => '通过地址连接设备';
+  @override
+  String get favorites => '收藏的设备';
 }
 
 // Path: settingsTab.general.brightnessOptions

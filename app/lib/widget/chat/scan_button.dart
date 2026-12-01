@@ -9,7 +9,10 @@ import 'package:refena_flutter/refena_flutter.dart';
 
 /// Searches for nearby devices again. With many network interfaces, the subnet to scan is picked from a menu.
 class ScanButton extends StatelessWidget {
-  const ScanButton({super.key});
+  /// Defaults to [t.chatPage.toolbar.scan].
+  final String? tooltip;
+
+  const ScanButton({this.tooltip, super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -23,10 +26,11 @@ class ScanButton extends StatelessWidget {
             child: Icon(Icons.sync, color: iconColor),
           )
         : Icon(Icons.sync, color: iconColor);
+    final message = tooltip ?? t.chatPage.toolbar.scan;
 
     if (scan.localIps.length <= StartSmartScan.maxInterfaces) {
       return IconButton(
-        tooltip: t.sendTab.scan,
+        tooltip: message,
         onPressed: () async {
           context.redux(nearbyDevicesProvider).dispatch(ClearFoundDevicesAction());
           await context.global.dispatchAsync(StartSmartScan());
@@ -35,27 +39,32 @@ class ScanButton extends StatelessWidget {
       );
     }
 
-    return PopupMenuButton<String>(
-      tooltip: t.sendTab.scan,
-      onSelected: (ip) async {
-        context.redux(nearbyDevicesProvider).dispatch(ClearFoundDevicesAction());
-        await context.global.dispatchAsync(StartLegacySubnetScan(subnets: [ip]));
-      },
-      itemBuilder: (_) => [
-        for (final ip in scan.localIps)
-          PopupMenuItem(
-            value: ip,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _RotatingSyncIcon(ip),
-                const SizedBox(width: 10),
-                Text(ip),
-              ],
+    return SizedBox(
+      width: kMinInteractiveDimension,
+      height: kMinInteractiveDimension,
+      child: PopupMenuButton<String>(
+        tooltip: message,
+        padding: const EdgeInsets.all(8),
+        onSelected: (ip) async {
+          context.redux(nearbyDevicesProvider).dispatch(ClearFoundDevicesAction());
+          await context.global.dispatchAsync(StartLegacySubnetScan(subnets: [ip]));
+        },
+        itemBuilder: (_) => [
+          for (final ip in scan.localIps)
+            PopupMenuItem(
+              value: ip,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _RotatingSyncIcon(ip),
+                  const SizedBox(width: 10),
+                  Text(ip),
+                ],
+              ),
             ),
-          ),
-      ],
-      icon: icon,
+        ],
+        icon: icon,
+      ),
     );
   }
 }

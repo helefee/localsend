@@ -1017,6 +1017,7 @@ class Translations$chatPage$en {
 
   late final Translations$chatPage$me$en me = Translations$chatPage$me$en.internal(_root);
   late final Translations$chatPage$pending$en pending = Translations$chatPage$pending$en.internal(_root);
+  late final Translations$chatPage$toolbar$en toolbar = Translations$chatPage$toolbar$en.internal(_root);
 }
 
 // Path: receiveTab.infoBox
@@ -2097,6 +2098,27 @@ class Translations$chatPage$pending$en {
 
   /// en: 'Clear'
   String get clear => 'Clear';
+}
+
+// Path: chatPage.toolbar
+class Translations$chatPage$toolbar$en {
+  Translations$chatPage$toolbar$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Settings'
+  String get settings => 'Settings';
+
+  /// en: 'Search for nearby devices'
+  String get scan => 'Search for nearby devices';
+
+  /// en: 'Connect to a device by address'
+  String get manualAddress => 'Connect to a device by address';
+
+  /// en: 'Favorite devices'
+  String get favorites => 'Favorite devices';
 }
 
 // Path: settingsTab.general.brightnessOptions

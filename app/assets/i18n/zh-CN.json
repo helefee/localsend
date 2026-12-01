@@ -651,6 +651,12 @@
       "sendHere": "发送到这里",
       "chooseDevice": "发送到…",
       "clear": "清空"
+    },
+    "toolbar": {
+      "settings": "设置",
+      "scan": "搜索附近的设备",
+      "manualAddress": "通过地址连接设备",
+      "favorites": "收藏的设备"
     }
   }
 }

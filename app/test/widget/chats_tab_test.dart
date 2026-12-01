@@ -9,6 +9,7 @@ import 'package:localsend_app/pages/chat/chat_home_state.dart';
 import 'package:localsend_app/pages/chat/chat_list_view.dart';
 import 'package:localsend_app/pages/chat/chat_thread_page.dart';
 import 'package:localsend_app/pages/home_page.dart';
+import 'package:localsend_app/pages/settings/settings_page.dart';
 import 'package:localsend_app/pages/tabs/chats_tab.dart';
 import 'package:localsend_app/provider/chat/chat_store.dart';
 import 'package:localsend_app/provider/chat/conversation_provider.dart';
@@ -93,6 +94,7 @@ Future<RefenaContainer> _pump(
       chatNearbyDevicesProvider.overrideWithBuilder((ref) => nearby),
       chatIdentityProvider.overrideWithBuilder((ref) => _me),
       chatScanStateProvider.overrideWithBuilder((ref) => _scan),
+      chatSettingsBodyProvider.overrideWithBuilder((ref) => const Text('Settings body')),
     ],
   );
   container.redux(selectedSendingFilesProvider).dispatch(AddCrossFilesAction(pending));
@@ -170,9 +172,9 @@ void main() {
     expect(find.text('Nice Banana'), findsOneWidget);
     expect(find.text(t.chatPage.nearby), findsOneWidget);
     expect(find.text('Brave Kiwi'), findsOneWidget);
-    expect(find.byTooltip(t.sendTab.scan), findsOneWidget);
-    expect(find.byTooltip(t.sendTab.manualSending), findsOneWidget);
-    expect(find.byTooltip(t.dialogs.favoriteDialog.title), findsOneWidget);
+    expect(find.byTooltip(t.chatPage.toolbar.scan), findsOneWidget);
+    expect(find.byTooltip(t.chatPage.toolbar.manualAddress), findsOneWidget);
+    expect(find.byTooltip(t.chatPage.toolbar.favorites), findsOneWidget);
     expect(find.text(t.chatPage.nearbyEmpty), findsNothing);
     // Nothing pending.
     expect(find.byKey(const ValueKey('pending-selection')), findsNothing);
@@ -227,5 +229,84 @@ void main() {
     for (final option in FilePickerOption.getOptionsForPlatform()) {
       expect(find.text(option.label), findsOneWidget);
     }
+  });
+
+  testWidgets('the toolbar sits under the list, with a tooltip on every button', (tester) async {
+    await _pump(tester, const Size(1000, 800));
+
+    expect(find.byKey(const ValueKey('chat-list-toolbar')), findsOneWidget);
+    expect(find.byTooltip(t.chatPage.toolbar.settings), findsOneWidget);
+    expect(find.byTooltip(t.chatPage.toolbar.scan), findsOneWidget);
+    expect(find.byTooltip(t.chatPage.toolbar.manualAddress), findsOneWidget);
+    expect(find.byTooltip(t.chatPage.toolbar.favorites), findsOneWidget);
+    // The nearby header is only the title: the actions live in the toolbar.
+    expect(
+      find.descendant(of: find.byKey(const ValueKey('nearby-header')), matching: find.byType(IconButton)),
+      findsNothing,
+    );
+    // All four toolbar buttons share the same size.
+    final toolbar = find.byKey(const ValueKey('chat-list-toolbar'));
+    final buttons = tester.widgetList<IconButton>(find.descendant(of: toolbar, matching: find.byType(IconButton))).toList();
+    expect(buttons, hasLength(4));
+    expect({for (final b in buttons) tester.getSize(find.byWidget(b))}, {const Size(48, 48)});
+  });
+
+  testWidgets('on a narrow window the same toolbar replaces the chats/settings navigation bar', (tester) async {
+    await _pump(tester, const Size(400, 800));
+    expect(find.byKey(const ValueKey('chat-list-toolbar')), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byTooltip(t.chatPage.toolbar.settings), findsOneWidget);
+    expect(find.byTooltip(t.chatPage.toolbar.scan), findsOneWidget);
+  });
+
+  testWidgets('on a wide window, settings opens in the detail pane and can be closed', (tester) async {
+    final container = await _pump(tester, const Size(1000, 800));
+
+    expect(find.text('Settings body'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('toolbar-settings')));
+    await tester.pumpAndSettle();
+    expect(container.read(chatSettingsOpenProvider), isTrue);
+    expect(find.text('Settings body'), findsOneWidget);
+    expect(find.text(t.settingsTab.title), findsOneWidget);
+    expect(find.byType(ChatThreadPage), findsNothing);
+    expect(find.text(t.chatPage.selectConversation), findsNothing);
+
+    await tester.tap(find.byTooltip(t.general.close));
+    await tester.pumpAndSettle();
+    expect(container.read(chatSettingsOpenProvider), isFalse);
+    expect(find.text('Settings body'), findsNothing);
+    expect(find.text(t.chatPage.selectConversation), findsOneWidget);
+  });
+
+  testWidgets('opening a conversation closes settings and shows the chat again', (tester) async {
+    final container = await _pump(tester, const Size(1000, 800));
+    await tester.tap(find.text('Nice Banana'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatThreadPage), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('toolbar-settings')));
+    await tester.pumpAndSettle();
+    expect(find.text('Settings body'), findsOneWidget);
+    expect(find.byType(ChatThreadPage), findsNothing);
+
+    await tester.tap(find.text('Nice Banana'));
+    await tester.pumpAndSettle();
+    expect(container.read(chatSettingsOpenProvider), isFalse);
+    expect(find.byType(ChatThreadPage), findsOneWidget);
+    expect(find.text('Settings body'), findsNothing);
+  });
+
+  testWidgets('on a narrow window, settings opens as a page with a way back', (tester) async {
+    await _pump(tester, const Size(400, 800));
+    await tester.tap(find.byKey(const ValueKey('toolbar-settings')));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsPage), findsOneWidget);
+    expect(find.text('Settings body'), findsOneWidget);
+    expect(find.byType(ChatListView, skipOffstage: true), findsNothing);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsPage), findsNothing);
+    expect(find.byType(ChatListView), findsOneWidget);
   });
 }

@@ -4,8 +4,10 @@ import 'package:localsend_app/pages/chat/chat_list_view.dart';
 import 'package:localsend_app/pages/chat/chat_share_page.dart';
 import 'package:localsend_app/pages/chat/chat_thread_page.dart';
 import 'package:localsend_app/pages/receive_history_page.dart';
+import 'package:localsend_app/pages/settings/settings_page.dart';
 import 'package:localsend_app/pages/troubleshoot_page.dart';
 import 'package:localsend_app/pages/web_share_page.dart';
+import 'package:localsend_app/widget/chat/chat_list_toolbar.dart';
 import 'package:localsend_app/widget/chat/my_device_tile.dart';
 import 'package:localsend_app/widget/chat/pending_selection_bar.dart';
 import 'package:localsend_app/widget/responsive_builder.dart';
@@ -26,13 +28,18 @@ class ChatSelection {
 /// Kept outside of the tab, so the selection survives switching tabs.
 final chatSelectionProvider = StateProvider<ChatSelection?>((ref) => null);
 
+/// Whether settings is shown in the detail pane of the two-pane layout.
+/// A conversation can stay selected, so closing settings returns to it.
+final chatSettingsOpenProvider = StateProvider<bool>((ref) => false);
+
 /// Width of the conversation list in the two-pane layout.
 const chatListPaneWidth = 320.0;
 
 /// The home tab: this device, the pending selection, the conversations and the nearby devices.
 /// It replaces the former receive and send tabs.
-/// Phones (< 700 px) open a conversation as a new page,
-/// larger screens show the list and the selected conversation side by side.
+/// Phones (< 700 px) open a conversation or settings as a new page,
+/// larger screens show the list and the selected conversation (or settings) side by side.
+/// The chat list has a bottom toolbar (settings, scan, address, favorites) on every size.
 class ChatsTab extends StatelessWidget {
   const ChatsTab({super.key});
 
@@ -40,6 +47,7 @@ class ChatsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     // Watched outside of the builder callback, so Refena tracks it for this widget.
     final selection = context.ref.watch(chatSelectionProvider);
+    final settingsOpen = context.ref.watch(chatSettingsOpenProvider);
     return ResponsiveBuilder(
       builder: (sizingInformation) {
         if (sizingInformation.isMobile) {
@@ -49,6 +57,13 @@ class ChatsTab extends StatelessWidget {
               header: _header(),
               selectedPeerKey: null,
               onOpen: (peerKey, device) async {
+                await context.push(() => ChatThreadPage(peerKey: peerKey, device: device));
+              },
+            ),
+            bottomNavigationBar: ChatListToolbar(
+              settingsSelected: false,
+              onSettings: () async => await context.push(() => const SettingsPage()),
+              onOpenDevice: (peerKey, device) async {
                 await context.push(() => ChatThreadPage(peerKey: peerKey, device: device));
               },
             ),
@@ -63,8 +78,9 @@ class ChatsTab extends StatelessWidget {
                 appBar: AppBar(title: Text(t.chatPage.title), actions: const [_HomeMenu()]),
                 body: ChatListView(
                   header: _header(),
-                  selectedPeerKey: selection?.peerKey,
+                  selectedPeerKey: settingsOpen ? null : selection?.peerKey,
                   onOpen: (peerKey, device) {
+                    context.ref.notifier(chatSettingsOpenProvider).setState((_) => false);
                     context.ref.notifier(chatSelectionProvider).setState((_) => ChatSelection(peerKey: peerKey, device: device));
                   },
                   onDeleted: (peerKey) {
@@ -73,11 +89,21 @@ class ChatsTab extends StatelessWidget {
                     }
                   },
                 ),
+                bottomNavigationBar: ChatListToolbar(
+                  settingsSelected: settingsOpen,
+                  onSettings: () => context.ref.notifier(chatSettingsOpenProvider).setState((open) => !open),
+                  onOpenDevice: (peerKey, device) {
+                    context.ref.notifier(chatSettingsOpenProvider).setState((_) => false);
+                    context.ref.notifier(chatSelectionProvider).setState((_) => ChatSelection(peerKey: peerKey, device: device));
+                  },
+                ),
               ),
             ),
             const VerticalDivider(width: 1),
             Expanded(
-              child: selection == null
+              child: settingsOpen
+                  ? ChatSettingsPane(onClose: () => context.ref.notifier(chatSettingsOpenProvider).setState((_) => false))
+                  : selection == null
                   ? const _NoSelection()
                   : ChatThreadPage(
                       // A new state per conversation (text field, read marker).

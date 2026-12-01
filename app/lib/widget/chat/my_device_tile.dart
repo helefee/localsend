@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/pages/chat/chat_home_state.dart';
-import 'package:localsend_app/pages/home_page.dart';
-import 'package:localsend_app/pages/home_page_controller.dart';
+import 'package:localsend_app/pages/chat/chat_navigation.dart';
 import 'package:localsend_app/pages/receive_history_page.dart';
 import 'package:localsend_app/pages/web_share_page.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
@@ -211,7 +210,7 @@ class ReceiveSettingsPanel extends StatelessWidget {
             title: Text(t.chatPage.me.editName),
             onTap: () {
               context.pop();
-              ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.settings));
+              openSettings(ref);
             },
           ),
         ],
