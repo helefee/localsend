@@ -11,6 +11,10 @@ on:
         description: "Git ref to build (branch, tag, or SHA). Empty = this workflow revision."
         required: false
         default: ""
+      platforms:
+        description: "Comma-separated: android,ios,macos,linux,windows, or all"
+        required: false
+        default: "all"
 
 env:
   FLUTTER_VERSION: "3.41.9"
@@ -20,6 +24,7 @@ jobs:
   android:
     name: Android APK (test-signed)
     runs-on: ubuntu-22.04
+    if: ${{ !inputs.platforms || inputs.platforms == 'all' || contains(inputs.platforms, 'android') }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -56,10 +61,11 @@ jobs:
         run: sh support/scripts/remove_proprietary_dependencies.sh
 
       - name: Create test keystore
+        # Gradle's file(storeFile) is resolved from app/android/app/, not app/android/.
         working-directory: app/android
         run: |
           keytool -genkeypair \
-            -keystore test-release.jks \
+            -keystore app/test-release.jks \
             -alias androiddebugkey \
             -keyalg RSA -keysize 2048 -validity 10000 \
             -storepass android -keypass android \
@@ -69,6 +75,7 @@ jobs:
             'keyPassword=android' \
             'keyAlias=androiddebugkey' \
             'storeFile=test-release.jks' > key.properties
+          ls -l key.properties app/test-release.jks
           cat key.properties
 
       - name: Dependencies
@@ -100,6 +107,10 @@ jobs:
   ios:
     name: iOS IPA (unsigned)
     runs-on: macos-latest
+    # Sequential with macOS so the two jobs do not compete for scarce macOS runners
+    # (the first run's iOS job was cancelled after sitting in queue).
+    needs: [macos]
+    if: ${{ always() && !cancelled() && (!inputs.platforms || inputs.platforms == 'all' || contains(inputs.platforms, 'ios')) && (needs.macos.result == 'success' || needs.macos.result == 'skipped' || needs.macos.result == 'failure') }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -163,6 +174,7 @@ jobs:
   macos:
     name: macOS app (unsigned zip)
     runs-on: macos-latest
+    if: ${{ !inputs.platforms || inputs.platforms == 'all' || contains(inputs.platforms, 'macos') }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -191,13 +203,21 @@ jobs:
         working-directory: app
         run: flutter pub get
 
-      - name: Build macOS (ad-hoc / no team signing)
+      - name: Build macOS (unsigned / ad-hoc)
         working-directory: app
+        env:
+          # Flutter forwards FLUTTER_XCODE_* to xcodebuild as build settings.
+          FLUTTER_XCODE_CODE_SIGN_IDENTITY: "-"
+          FLUTTER_XCODE_CODE_SIGNING_REQUIRED: "NO"
+          FLUTTER_XCODE_CODE_SIGNING_ALLOWED: "NO"
+          FLUTTER_XCODE_DEVELOPMENT_TEAM: ""
         run: |
-          flutter build macos --release \
-            CODE_SIGN_IDENTITY="-" \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO
+          printf '%s\n' \
+            'CODE_SIGN_IDENTITY = -' \
+            'CODE_SIGNING_REQUIRED = NO' \
+            'CODE_SIGNING_ALLOWED = NO' \
+            'DEVELOPMENT_TEAM =' >> macos/Runner/Configs/Release.xcconfig
+          flutter build macos --release
 
       - name: Zip app
         run: |
@@ -228,6 +248,7 @@ jobs:
   linux:
     name: Linux tar.gz and AppImage (x64)
     runs-on: ubuntu-22.04
+    if: ${{ !inputs.platforms || inputs.platforms == 'all' || contains(inputs.platforms, 'linux') }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -323,6 +344,7 @@ jobs:
   windows:
     name: Windows zip and unsigned installer
     runs-on: windows-latest
+    if: ${{ !inputs.platforms || inputs.platforms == 'all' || contains(inputs.platforms, 'windows') }}
     steps:
       - name: Fix long file paths
         run: git config --system core.longpaths true
@@ -394,6 +416,7 @@ jobs:
         run: choco install innosetup --no-progress -y
 
       - name: Build unsigned installer
+        id: installer
         continue-on-error: true
         shell: pwsh
         run: |
@@ -408,13 +431,20 @@ jobs:
           Copy-Item -Path "support\build\windows\x64\*" -Destination "${{ runner.temp }}\inno" -Recurse
           New-Item -ItemType Directory -Force -Path "${{ runner.temp }}\inno-result" | Out-Null
           & $iscc /DSkipSignTool /DSkipMsixHelper "/DPayloadDir=${{ runner.temp }}\inno" "/DResultDir=${{ runner.temp }}\inno-result" support\scripts\compile_windows_exe-inno.iss
-          if (Test-Path "${{ runner.temp }}\inno-result\localsend.exe") {
-            Move-Item "${{ runner.temp }}\inno-result\localsend.exe" "${{ runner.temp }}\inno-result\LocalSend-$env:ARTIFACT_VERSION-windows-x86-64-setup.exe"
+          $built = Join-Path "${{ runner.temp }}\inno-result" "localsend.exe"
+          $dest = "LocalSend-$env:ARTIFACT_VERSION-windows-x86-64-setup.exe"
+          if (Test-Path $built) {
+            Copy-Item $built $dest
+            Add-Content $env:GITHUB_OUTPUT "built=true"
+            Write-Host "Copied installer to $dest"
+          } else {
+            Write-Host "Installer not found at $built"
           }
 
       - name: Upload unsigned installer
-        if: ${{ hashFiles(format('{0}/inno-result/LocalSend-{1}-windows-x86-64-setup.exe', runner.temp, env.ARTIFACT_VERSION)) != '' }}
+        if: steps.installer.outputs.built == 'true'
         uses: actions/upload-artifact@v6
         with:
           name: windows-setup-x86-64-unsigned
-          path: ${{ runner.temp }}\inno-result\LocalSend-${{ env.ARTIFACT_VERSION }}-windows-x86-64-setup.exe
+          if-no-files-found: error
+          path: LocalSend-${{ env.ARTIFACT_VERSION }}-windows-x86-64-setup.exe
