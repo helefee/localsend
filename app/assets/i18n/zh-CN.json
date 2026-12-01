@@ -588,5 +588,28 @@
     "sActionUseCameraHint": "使用摄像头",
     "sNameDurationLabel": "时长",
     "sUnitAssetCountLabel": "计数"
+  },
+  "chatPage": {
+    "title": "聊天",
+    "empty": "还没有会话。收发的消息和文件会显示在这里。",
+    "nearby": "附近设备",
+    "offline": "该设备当前不在附近，无法发送。",
+    "inputHint": "输入消息",
+    "attach": "发送文件",
+    "send": "发送",
+    "fileCount": "{count} 个文件",
+    "incomingWaiting": "请在接收页面中接受或拒绝。",
+    "deleteConversation": "删除会话",
+    "deleteConversationContent": "将删除与该设备的聊天记录，已接收的文件会保留。",
+    "state": {
+      "waitingAccept": "等待对方接受",
+      "transferring": "传输中",
+      "done": "已完成",
+      "partial": "部分完成",
+      "declined": "已拒绝",
+      "busy": "对方正忙",
+      "canceled": "已取消",
+      "failed": "失败"
+    }
   }
 }

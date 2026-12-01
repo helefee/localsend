@@ -1,0 +1,178 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:localsend_app/gen/strings.g.dart';
+import 'package:localsend_app/model/persistence/chat_message.dart';
+import 'package:localsend_app/provider/file_transfer_provider.dart';
+import 'package:localsend_app/util/file_type_ext.dart';
+import 'package:localsend_app/util/native/open_file.dart';
+import 'package:localsend_app/util/system_date_time_formatter.dart';
+import 'package:localsend_app/util/ui/snackbar.dart';
+import 'package:localsend_isolates/util/file_size_helper.dart';
+import 'package:refena_flutter/refena_flutter.dart';
+
+/// One message in the timeline of a conversation.
+/// Outgoing messages are aligned to the end, incoming ones to the start.
+class MessageBubble extends StatelessWidget {
+  final ChatMessage message;
+
+  const MessageBubble({required this.message, super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final outgoing = message.direction == MessageDirection.outgoing;
+    final colorScheme = Theme.of(context).colorScheme;
+    final background = outgoing ? colorScheme.primaryContainer : colorScheme.surfaceContainerHighest;
+    final foreground = outgoing ? colorScheme.onPrimaryContainer : colorScheme.onSurface;
+
+    return Align(
+      alignment: outgoing ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: Card(
+          color: background,
+          elevation: 0,
+          margin: const EdgeInsets.symmetric(vertical: 4),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+            child: DefaultTextStyle.merge(
+              style: TextStyle(color: foreground),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (message.kind == MessageKind.text)
+                    _TextContent(text: message.text ?? '')
+                  else
+                    for (final attachment in message.attachments) _AttachmentRow(message: message, attachment: attachment),
+                  const SizedBox(height: 4),
+                  _Footer(message: message),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TextContent extends StatelessWidget {
+  final String text;
+
+  const _TextContent({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onLongPress: () async {
+        await Clipboard.setData(ClipboardData(text: text));
+        if (context.mounted) {
+          context.showSnackBar(t.general.copiedToClipboard);
+        }
+      },
+      child: SelectableText(text),
+    );
+  }
+}
+
+class _AttachmentRow extends StatelessWidget {
+  final ChatMessage message;
+  final ChatAttachment attachment;
+
+  const _AttachmentRow({required this.message, required this.attachment});
+
+  @override
+  Widget build(BuildContext context) {
+    final path = attachment.path;
+    final canOpen = path != null && message.direction == MessageDirection.incoming && attachment.status == AttachmentStatus.finished;
+    final skipped = attachment.status == AttachmentStatus.skipped;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: canOpen ? () async => await openFile(context, attachment.fileType, path) : null,
+      child: Opacity(
+        opacity: skipped ? 0.5 : 1,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            children: [
+              Icon(attachment.fileType.icon, size: 32),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(attachment.fileName, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(
+                      attachment.size.asReadableFileSize,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    if (!message.state.isFinal && message.sessionId != null) _LiveProgress(sessionId: message.sessionId!, fileId: attachment.fileId),
+                  ],
+                ),
+              ),
+              if (attachment.status == AttachmentStatus.failed) const Icon(Icons.error_outline, size: 18),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The progress of a running transfer, read from [fileTransferProvider].
+class _LiveProgress extends StatelessWidget {
+  final String sessionId;
+  final String fileId;
+
+  const _LiveProgress({required this.sessionId, required this.fileId});
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = context.ref.watch(fileTransferProvider).getProgress(sessionId: sessionId, fileId: fileId);
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: LinearProgressIndicator(value: progress == 0 ? null : progress, minHeight: 3),
+    );
+  }
+}
+
+class _Footer extends StatelessWidget {
+  final ChatMessage message;
+
+  const _Footer({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.labelSmall;
+    final showState = message.kind == MessageKind.files || message.state != MessageState.done;
+    final waitingForMe = message.direction == MessageDirection.incoming && message.state == MessageState.waitingAccept;
+    return Wrap(
+      spacing: 8,
+      children: [
+        Text(SystemDateTimeFormatter.dateTime(context, message.timestamp.toLocal()), style: style),
+        if (message.kind == MessageKind.files && message.attachments.length > 1)
+          Text(t.chatPage.fileCount(count: message.attachments.length), style: style),
+        if (showState) Text(waitingForMe ? t.chatPage.incomingWaiting : message.state.label, style: style),
+        if (message.errorMessage != null && (message.state == MessageState.failed || message.state == MessageState.partial))
+          Text(message.errorMessage!, style: style?.copyWith(color: Theme.of(context).colorScheme.error)),
+      ],
+    );
+  }
+}
+
+extension MessageStateLabel on MessageState {
+  String get label {
+    return switch (this) {
+      MessageState.waitingAccept => t.chatPage.state.waitingAccept,
+      MessageState.transferring => t.chatPage.state.transferring,
+      MessageState.done => t.chatPage.state.done,
+      MessageState.partial => t.chatPage.state.partial,
+      MessageState.declined => t.chatPage.state.declined,
+      MessageState.busy => t.chatPage.state.busy,
+      MessageState.canceled => t.chatPage.state.canceled,
+      MessageState.failed => t.chatPage.state.failed,
+    };
+  }
+}

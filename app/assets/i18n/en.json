@@ -589,5 +589,28 @@
     "sActionUseCameraHint": "use camera",
     "sNameDurationLabel": "duration",
     "sUnitAssetCountLabel": "count"
+  },
+  "chatPage": {
+    "title": "Chats",
+    "empty": "No conversations yet. Messages and files you send or receive will appear here.",
+    "nearby": "Nearby devices",
+    "offline": "This device is not nearby right now.",
+    "inputHint": "Message",
+    "attach": "Send files",
+    "send": "Send",
+    "fileCount": "{count} files",
+    "incomingWaiting": "Accept or decline in the receive dialog.",
+    "deleteConversation": "Delete conversation",
+    "deleteConversationContent": "The chat history with this device will be deleted. Received files are kept.",
+    "state": {
+      "waitingAccept": "Waiting for acceptance",
+      "transferring": "Transferring",
+      "done": "Done",
+      "partial": "Partially transferred",
+      "declined": "Declined",
+      "busy": "Recipient is busy",
+      "canceled": "Canceled",
+      "failed": "Failed"
+    }
   }
 }
