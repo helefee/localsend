@@ -604,6 +604,7 @@
     "deleteConversationContent": "将删除与该设备的聊天记录，已接收的文件会保留。",
     "resend": "重新发送",
     "filesUnavailable": "文件已不存在。",
+    "dropToSend": "松开即可发送给 {alias}",
     "share": {
       "title": "发送到…",
       "searching": "正在查找附近设备…",

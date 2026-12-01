@@ -999,6 +999,9 @@ class Translations$chatPage$en {
   /// en: 'The files are no longer available.'
   String get filesUnavailable => 'The files are no longer available.';
 
+  /// en: 'Drop to send to {alias}'
+  String dropToSend({required Object alias}) => 'Drop to send to ${alias}';
+
   late final Translations$chatPage$share$en share = Translations$chatPage$share$en.internal(_root);
   late final Translations$chatPage$legacy$en legacy = Translations$chatPage$legacy$en.internal(_root);
   late final Translations$chatPage$state$en state = Translations$chatPage$state$en.internal(_root);

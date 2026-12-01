@@ -8,6 +8,7 @@ import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/persistence/chat_message.dart';
 import 'package:localsend_app/pages/chat/chat_list_view.dart';
+import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/provider/chat/chat_send.dart';
 import 'package:localsend_app/provider/chat/conversation_provider.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart' as android_channel;
@@ -111,64 +112,100 @@ class _ChatThreadPageState extends State<ChatThreadPage> with Refena {
         ),
       ),
       body: SafeArea(
-        child: Column(
+        child: Stack(
           children: [
-            Expanded(
-              child: ListView.builder(
-                reverse: true,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                itemCount: messages.length,
-                itemBuilder: (context, index) {
-                  final message = messages[messages.length - 1 - index];
-                  return MessageBubble(key: ValueKey(message.id), message: message, device: device);
-                },
-              ),
-            ),
-            const Divider(height: 1),
-            if (device == null)
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(widget.peerKey == legacyPeerKey ? t.chatPage.legacy.hint : t.chatPage.offline, textAlign: TextAlign.center),
-              )
-            else
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
-                child: Row(
-                  children: [
-                    IconButton(
-                      tooltip: t.chatPage.attach,
-                      icon: const Icon(Icons.attach_file),
-                      onPressed: () async => await _sendFiles(device),
-                    ),
-                    Expanded(
-                      child: TextField(
-                        controller: _textController,
-                        minLines: 1,
-                        maxLines: 5,
-                        textInputAction: TextInputAction.send,
-                        decoration: InputDecoration(
-                          hintText: t.chatPage.inputHint,
-                          border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(24))),
-                          isDense: true,
-                        ),
-                        onChanged: (value) {
-                          final hasText = value.trim().isNotEmpty;
-                          if (hasText != _hasText) {
-                            setState(() => _hasText = hasText);
-                          }
-                        },
-                        onSubmitted: (_) async => await _sendText(device),
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: t.chatPage.send,
-                      icon: const Icon(Icons.send),
-                      onPressed: _hasText ? () async => await _sendText(device) : null,
-                    ),
-                  ],
+            Column(
+              children: [
+                Expanded(
+                  child: ListView.builder(
+                    reverse: true,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    itemCount: messages.length,
+                    itemBuilder: (context, index) {
+                      final message = messages[messages.length - 1 - index];
+                      return MessageBubble(key: ValueKey(message.id), message: message, device: device);
+                    },
+                  ),
                 ),
-              ),
+                const Divider(height: 1),
+                if (device == null)
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(widget.peerKey == legacyPeerKey ? t.chatPage.legacy.hint : t.chatPage.offline, textAlign: TextAlign.center),
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          tooltip: t.chatPage.attach,
+                          icon: const Icon(Icons.attach_file),
+                          onPressed: () async => await _sendFiles(device),
+                        ),
+                        Expanded(
+                          child: TextField(
+                            controller: _textController,
+                            minLines: 1,
+                            maxLines: 5,
+                            textInputAction: TextInputAction.send,
+                            decoration: InputDecoration(
+                              hintText: t.chatPage.inputHint,
+                              border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(24))),
+                              isDense: true,
+                            ),
+                            onChanged: (value) {
+                              final hasText = value.trim().isNotEmpty;
+                              if (hasText != _hasText) {
+                                setState(() => _hasText = hasText);
+                              }
+                            },
+                            onSubmitted: (_) async => await _sendText(device),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: t.chatPage.send,
+                          icon: const Icon(Icons.send),
+                          onPressed: _hasText ? () async => await _sendText(device) : null,
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+            if (device != null && ref.watch(chatDropHoverProvider)) _DropHint(alias: alias),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Shown while files are dragged over the window (see [chatDropHoverProvider]),
+/// also when this page has been pushed on top of the home page (narrow window).
+class _DropHint extends StatelessWidget {
+  final String alias;
+
+  const _DropHint({required this.alias});
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: ColoredBox(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.file_download, size: 96),
+              const SizedBox(height: 24),
+              Text(
+                t.chatPage.dropToSend(alias: alias),
+                style: Theme.of(context).textTheme.titleLarge,
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
         ),
       ),
     );

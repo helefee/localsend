@@ -880,6 +880,8 @@ class Translations$chatPage$zh_CN extends Translations$chatPage$en {
   @override
   String get filesUnavailable => '文件已不存在。';
   @override
+  String dropToSend({required Object alias}) => '松开即可发送给 ${alias}';
+  @override
   late final Translations$chatPage$share$zh_CN share = Translations$chatPage$share$zh_CN.internal(_root);
   @override
   late final Translations$chatPage$legacy$zh_CN legacy = Translations$chatPage$legacy$zh_CN.internal(_root);

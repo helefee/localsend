@@ -15,6 +15,7 @@ import 'package:localsend_app/provider/chat/chat_send.dart';
 import 'package:localsend_app/provider/chat/conversation_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/util/native/cross_file_converters.dart';
+import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/widget/responsive_builder.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -42,6 +43,21 @@ enum HomeTab {
         return t.settingsTab.title;
     }
   }
+}
+
+/// Whether files are dragged over the window (desktop).
+/// Pages pushed on top of the home page show their own hint, see [ChatThreadPage].
+final chatDropHoverProvider = StateProvider<bool>((ref) => false);
+
+/// The device that receives files dropped on the window:
+/// the device of the open conversation on the chats tab, if it can be reached.
+/// Otherwise the files go to the send tab.
+Device? chatDropTarget({required HomeTab currentTab, required ChatState chat, required Map<String, Device> nearby}) {
+  final peerKey = chat.openPeerKey;
+  if (currentTab != HomeTab.chats || peerKey == null) {
+    return null;
+  }
+  return findChatDevice(nearby, peerKey) ?? chat.openDevice;
 }
 
 class HomePage extends StatefulWidget {
@@ -74,14 +90,18 @@ class _HomePageState extends State<HomePage> with Refena {
     });
   }
 
-  /// The device of the conversation shown on screen, if it can be reached.
-  Device? _openChatDevice() {
+  void _setDragging(bool dragging) {
+    setState(() => _dragAndDropIndicator = dragging);
+    ref.notifier(chatDropHoverProvider).setState((_) => dragging);
+  }
+
+  String _dropLabel(HomeTab currentTab) {
     final chat = ref.read(conversationProvider);
-    final peerKey = chat.openPeerKey;
-    if (peerKey == null) {
-      return null;
+    final device = chatDropTarget(currentTab: currentTab, chat: chat, nearby: ref.read(chatNearbyDevicesProvider));
+    if (device == null) {
+      return t.sendTab.placeItems;
     }
-    return findChatDevice(ref.read(chatNearbyDevicesProvider), peerKey) ?? chat.openDevice;
+    return t.chatPage.dropToSend(alias: chat.conversations[chat.openPeerKey]?.alias ?? device.alias);
   }
 
   @override
@@ -91,29 +111,34 @@ class _HomePageState extends State<HomePage> with Refena {
     final unreadCount = context.watch(conversationProvider.select((s) => s.conversations.values.fold(0, (sum, c) => sum + c.unreadCount)));
 
     return DropTarget(
-      onDragEntered: (_) {
-        setState(() {
-          _dragAndDropIndicator = true;
-        });
-      },
-      onDragExited: (_) {
-        setState(() {
-          _dragAndDropIndicator = false;
-        });
-      },
+      onDragEntered: (_) => _setDragging(true),
+      onDragExited: (_) => _setDragging(false),
       onDragDone: (event) async {
+        _setDragging(false);
         // the drop may contain a mix of files and directories
         final droppedDirectories = event.files.where((file) => Directory(file.path).existsSync()).toList();
         final droppedFiles = event.files.where((file) => !Directory(file.path).existsSync()).toList();
 
         // An open conversation receives the dropped items directly.
-        final chatDevice = vm.currentTab == HomeTab.chats ? _openChatDevice() : null;
+        // The drop target covers the whole window, also pages pushed on top (e.g. a conversation on a narrow window).
+        final chatDevice = chatDropTarget(
+          currentTab: vm.currentTab,
+          chat: ref.read(conversationProvider),
+          nearby: ref.read(chatNearbyDevicesProvider),
+        );
         if (chatDevice != null) {
           final files = [
             for (final directory in droppedDirectories) ...await readDirectoryAsCrossFiles(directory.path),
             for (final file in droppedFiles) await CrossFileConverters.convertXFile(file),
           ];
           await sendFilesFromChat(ref, chatDevice, files);
+          return;
+        }
+        if (vm.currentTab == HomeTab.chats && ref.read(conversationProvider).openPeerKey != null) {
+          // A conversation is open, but its device cannot be reached: the send tab may be hidden behind the conversation.
+          if (context.mounted) {
+            context.showSnackBar(t.chatPage.offline);
+          }
           return;
         }
 
@@ -190,7 +215,11 @@ class _HomePageState extends State<HomePage> with Refena {
                               children: [
                                 const Icon(Icons.file_download, size: 128),
                                 const SizedBox(height: 30),
-                                Text(t.sendTab.placeItems, style: Theme.of(context).textTheme.titleLarge),
+                                Text(
+                                  _dropLabel(vm.currentTab),
+                                  style: Theme.of(context).textTheme.titleLarge,
+                                  textAlign: TextAlign.center,
+                                ),
                               ],
                             ),
                           ),

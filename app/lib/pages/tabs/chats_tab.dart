@@ -31,10 +31,10 @@ class ChatsTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Watched outside of the builder callback, so Refena tracks it for this widget.
+    final selection = context.ref.watch(chatSelectionProvider);
     return ResponsiveBuilder(
       builder: (sizingInformation) {
-        final selection = context.ref.watch(chatSelectionProvider);
-
         if (sizingInformation.isMobile) {
           return Scaffold(
             appBar: AppBar(title: Text(t.chatPage.title)),
