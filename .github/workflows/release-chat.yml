@@ -106,9 +106,9 @@ jobs:
 
   ios:
     name: iOS IPA (unsigned)
-    runs-on: macos-latest
-    # Sequential with macOS so the two jobs do not compete for scarce macOS runners
-    # (the first run's iOS job was cancelled after sitting in queue).
+    runs-on: macos-15-intel
+    # Sequential with macOS so the two jobs do not compete for macOS runners.
+    # Use macos-15-intel: macos-latest (arm64) jobs were cancelled after ~15m in queue.
     needs: [macos]
     if: ${{ always() && !cancelled() && (!inputs.platforms || inputs.platforms == 'all' || contains(inputs.platforms, 'ios')) && (needs.macos.result == 'success' || needs.macos.result == 'skipped' || needs.macos.result == 'failure') }}
     steps:
@@ -173,7 +173,7 @@ jobs:
 
   macos:
     name: macOS app (unsigned zip)
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     if: ${{ !inputs.platforms || inputs.platforms == 'all' || contains(inputs.platforms, 'macos') }}
     steps:
       - uses: actions/checkout@v6
