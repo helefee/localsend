@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:localsend_app/model/cross_file.dart';
+import 'package:localsend_app/model/persistence/chat_message.dart';
 import 'package:localsend_app/model/send_mode.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/model/state/send/sending_file.dart';
@@ -8,6 +9,7 @@ import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/pages/progress_page.dart';
 import 'package:localsend_app/pages/send_page.dart';
+import 'package:localsend_app/provider/chat/chat_recorder.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
@@ -59,9 +61,20 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
   /// Session ID -> Cancel token
   final _prepareUploadCancelTokens = <String, rust_cancel.RsCancellationToken>{};
 
+  /// Records the sessions as chat messages.
+  late final _chatRecorder = ChatRecorder(() => ref);
+
   @override
   Map<String, SendSessionState> init() {
     return {};
+  }
+
+  @override
+  @protected
+  set state(Map<String, SendSessionState> value) {
+    final prev = state;
+    super.state = value;
+    _chatRecorder.onSendSessionsChanged(prev, value);
   }
 
   /// The debug observer stringifies the state on every change,
@@ -573,6 +586,9 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     } else {
       final hasError = ref.read(fileTransferProvider).getStatuses(sessionId).any((status) => status == FileStatus.failed);
       if (!hasError && sessionState.background == true) {
+        // Record the success before the session disappears silently.
+        _chatRecorder.recordSendSession(sessionState, overrideState: _successState(sessionState));
+
         // close session because everything is fine and it is in background
         closeSession(sessionId);
         _logger.info('Transfer finished and session removed.');
@@ -873,6 +889,15 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       state: (s) => s?.copyWith(background: background),
     );
   }
+}
+
+/// The message state of a background session that finished without errors.
+MessageState _successState(SendSessionState session) {
+  final isText = session.files.length == 1 && session.files.values.first.file.preview != null;
+  if (isText) {
+    return MessageState.done;
+  }
+  return session.files.values.any((f) => f.token == null) ? MessageState.partial : MessageState.done;
 }
 
 extension on Map<String, SendSessionState> {

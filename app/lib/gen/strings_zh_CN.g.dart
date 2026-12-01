@@ -95,6 +95,8 @@ class TranslationsZhCn extends Translations with BaseTranslations<AppLocale, Tra
   late final Translations$web$zh_CN web = Translations$web$zh_CN.internal(_root);
   @override
   late final Translations$assetPicker$zh_CN assetPicker = Translations$assetPicker$zh_CN.internal(_root);
+  @override
+  late final Translations$chatPage$zh_CN chatPage = Translations$chatPage$zh_CN.internal(_root);
 }
 
 // Path: general
@@ -840,6 +842,39 @@ class Translations$assetPicker$zh_CN extends Translations$assetPicker$en {
   String get sNameDurationLabel => '时长';
   @override
   String get sUnitAssetCountLabel => '计数';
+}
+
+// Path: chatPage
+class Translations$chatPage$zh_CN extends Translations$chatPage$en {
+  Translations$chatPage$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+
+  final TranslationsZhCn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get title => '聊天';
+  @override
+  String get empty => '还没有会话。收发的消息和文件会显示在这里。';
+  @override
+  String get nearby => '附近设备';
+  @override
+  String get offline => '该设备当前不在附近，无法发送。';
+  @override
+  String get inputHint => '输入消息';
+  @override
+  String get attach => '发送文件';
+  @override
+  String get send => '发送';
+  @override
+  String fileCount({required Object count}) => '${count} 个文件';
+  @override
+  String get incomingWaiting => '请在接收页面中接受或拒绝。';
+  @override
+  String get deleteConversation => '删除会话';
+  @override
+  String get deleteConversationContent => '将删除与该设备的聊天记录，已接收的文件会保留。';
+  @override
+  late final Translations$chatPage$state$zh_CN state = Translations$chatPage$state$zh_CN.internal(_root);
 }
 
 // Path: receiveTab.infoBox
@@ -1603,6 +1638,31 @@ class Translations$dialogs$zoom$zh_CN extends Translations$dialogs$zoom$en {
   // Translations
   @override
   String get title => 'URL';
+}
+
+// Path: chatPage.state
+class Translations$chatPage$state$zh_CN extends Translations$chatPage$state$en {
+  Translations$chatPage$state$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+
+  final TranslationsZhCn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get waitingAccept => '等待对方接受';
+  @override
+  String get transferring => '传输中';
+  @override
+  String get done => '已完成';
+  @override
+  String get partial => '部分完成';
+  @override
+  String get declined => '已拒绝';
+  @override
+  String get busy => '对方正忙';
+  @override
+  String get canceled => '已取消';
+  @override
+  String get failed => '失败';
 }
 
 // Path: settingsTab.general.brightnessOptions

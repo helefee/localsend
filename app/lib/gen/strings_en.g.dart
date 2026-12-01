@@ -73,6 +73,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   late final Translations$tray$en tray = Translations$tray$en.internal(_root);
   late final Translations$web$en web = Translations$web$en.internal(_root);
   late final Translations$assetPicker$en assetPicker = Translations$assetPicker$en.internal(_root);
+  late final Translations$chatPage$en chatPage = Translations$chatPage$en.internal(_root);
 }
 
 // Path: general
@@ -946,6 +947,50 @@ class Translations$assetPicker$en {
 
   /// en: 'count'
   String get sUnitAssetCountLabel => 'count';
+}
+
+// Path: chatPage
+class Translations$chatPage$en {
+  Translations$chatPage$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Chats'
+  String get title => 'Chats';
+
+  /// en: 'No conversations yet. Messages and files you send or receive will appear here.'
+  String get empty => 'No conversations yet. Messages and files you send or receive will appear here.';
+
+  /// en: 'Nearby devices'
+  String get nearby => 'Nearby devices';
+
+  /// en: 'This device is not nearby right now.'
+  String get offline => 'This device is not nearby right now.';
+
+  /// en: 'Message'
+  String get inputHint => 'Message';
+
+  /// en: 'Send files'
+  String get attach => 'Send files';
+
+  /// en: 'Send'
+  String get send => 'Send';
+
+  /// en: '{count} files'
+  String fileCount({required Object count}) => '${count} files';
+
+  /// en: 'Accept or decline in the receive dialog.'
+  String get incomingWaiting => 'Accept or decline in the receive dialog.';
+
+  /// en: 'Delete conversation'
+  String get deleteConversation => 'Delete conversation';
+
+  /// en: 'The chat history with this device will be deleted. Received files are kept.'
+  String get deleteConversationContent => 'The chat history with this device will be deleted. Received files are kept.';
+
+  late final Translations$chatPage$state$en state = Translations$chatPage$state$en.internal(_root);
 }
 
 // Path: receiveTab.infoBox
@@ -1878,6 +1923,39 @@ class Translations$dialogs$zoom$en {
 
   /// en: 'URL'
   String get title => 'URL';
+}
+
+// Path: chatPage.state
+class Translations$chatPage$state$en {
+  Translations$chatPage$state$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Waiting for acceptance'
+  String get waitingAccept => 'Waiting for acceptance';
+
+  /// en: 'Transferring'
+  String get transferring => 'Transferring';
+
+  /// en: 'Done'
+  String get done => 'Done';
+
+  /// en: 'Partially transferred'
+  String get partial => 'Partially transferred';
+
+  /// en: 'Declined'
+  String get declined => 'Declined';
+
+  /// en: 'Recipient is busy'
+  String get busy => 'Recipient is busy';
+
+  /// en: 'Canceled'
+  String get canceled => 'Canceled';
+
+  /// en: 'Failed'
+  String get failed => 'Failed';
 }
 
 // Path: settingsTab.general.brightnessOptions

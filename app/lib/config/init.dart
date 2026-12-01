@@ -14,6 +14,8 @@ import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/pages/whats_new_page.dart';
 import 'package:localsend_app/provider/animation_provider.dart';
 import 'package:localsend_app/provider/app_arguments_provider.dart';
+import 'package:localsend_app/provider/chat/chat_store.dart';
+import 'package:localsend_app/provider/chat/conversation_provider.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
@@ -32,6 +34,7 @@ import 'package:localsend_app/util/i18n.dart';
 import 'package:localsend_app/util/native/autostart_helper.dart';
 import 'package:localsend_app/util/native/cache_helper.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart';
+import 'package:localsend_app/util/native/chat_directory.dart';
 import 'package:localsend_app/util/native/context_menu_helper.dart';
 import 'package:localsend_app/util/native/cross_file_converters.dart';
 import 'package:localsend_app/util/native/device_info_helper.dart';
@@ -156,10 +159,22 @@ Future<RefenaContainer> preInit(List<String> args) async {
 
   setDefaultRouteTransition();
 
+  ChatStore chatStore;
+  try {
+    chatStore = await FileChatStore.open(
+      await getChatDirectory(portable: persistenceService.isPortableMode()),
+      enabled: persistenceService.isSaveToHistory,
+    );
+  } catch (e) {
+    _logger.warning('Could not open the chat history', e);
+    chatStore = InMemoryChatStore();
+  }
+
   final container = RefenaContainer(
     observers: kDebugMode ? [CustomRefenaObserver()] : [],
     overrides: [
       persistenceProvider.overrideWithValue(persistenceService),
+      chatStoreProvider.overrideWithValue(chatStore),
       deviceRawInfoProvider.overrideWithValue(await getDeviceInfo()),
       appArgumentsProvider.overrideWithValue(args),
       tvProvider.overrideWithValue(await checkIfTv()),
