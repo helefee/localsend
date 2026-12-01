@@ -993,6 +993,12 @@ class Translations$chatPage$en {
   /// en: 'The chat history with this device will be deleted. Received files are kept.'
   String get deleteConversationContent => 'The chat history with this device will be deleted. Received files are kept.';
 
+  /// en: 'Send again'
+  String get resend => 'Send again';
+
+  /// en: 'The files are no longer available.'
+  String get filesUnavailable => 'The files are no longer available.';
+
   late final Translations$chatPage$state$en state = Translations$chatPage$state$en.internal(_root);
 }
 

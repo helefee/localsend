@@ -876,6 +876,10 @@ class Translations$chatPage$zh_CN extends Translations$chatPage$en {
   @override
   String get deleteConversationContent => '将删除与该设备的聊天记录，已接收的文件会保留。';
   @override
+  String get resend => '重新发送';
+  @override
+  String get filesUnavailable => '文件已不存在。';
+  @override
   late final Translations$chatPage$state$zh_CN state = Translations$chatPage$state$zh_CN.internal(_root);
 }
 

@@ -602,6 +602,8 @@
     "deleteConversation": "删除会话",
     "selectConversation": "选择一个会话或附近的设备。",
     "deleteConversationContent": "将删除与该设备的聊天记录，已接收的文件会保留。",
+    "resend": "重新发送",
+    "filesUnavailable": "文件已不存在。",
     "state": {
       "waitingAccept": "等待对方接受",
       "transferring": "传输中",

@@ -120,7 +120,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> with Refena {
                 itemCount: messages.length,
                 itemBuilder: (context, index) {
                   final message = messages[messages.length - 1 - index];
-                  return MessageBubble(key: ValueKey(message.id), message: message);
+                  return MessageBubble(key: ValueKey(message.id), message: message, device: device);
                 },
               ),
             ),
