@@ -141,6 +141,28 @@ jobs:
         working-directory: app
         run: flutter pub get
 
+      - name: Patch connectivity_plus for Xcode 16 SDKs
+        # connectivity_plus 7.3.1 references NWPath.isUltraConstrained (macOS/iOS 26),
+        # which does not exist in the macOS 15.5 / iOS 18 SDK shipped with Xcode 16 on
+        # macos-15-intel. #available does not hide the member from type-checking.
+        run: |
+          set -euo pipefail
+          search=("$HOME/.pub-cache")
+          if [ -n "${PUB_CACHE:-}" ]; then
+            search+=("$PUB_CACHE")
+          fi
+          found=0
+          while IFS= read -r f; do
+            echo "Patching $f"
+            perl -i -pe 's/path\.isUltraConstrained/false/g' "$f"
+            found=$((found + 1))
+          done < <(find "${search[@]}" -name 'PathMonitorConnectivityProvider.swift' 2>/dev/null)
+          if [ "$found" -eq 0 ]; then
+            echo "PathMonitorConnectivityProvider.swift not found in pub-cache" >&2
+            exit 1
+          fi
+          echo "Patched $found file(s)"
+
       - name: Build iOS (no codesign)
         working-directory: app
         run: flutter build ios --release --no-codesign
@@ -202,6 +224,28 @@ jobs:
       - name: Dependencies
         working-directory: app
         run: flutter pub get
+
+      - name: Patch connectivity_plus for Xcode 16 SDKs
+        # connectivity_plus 7.3.1 references NWPath.isUltraConstrained (macOS/iOS 26),
+        # which does not exist in the macOS 15.5 / iOS 18 SDK shipped with Xcode 16 on
+        # macos-15-intel. #available does not hide the member from type-checking.
+        run: |
+          set -euo pipefail
+          search=("$HOME/.pub-cache")
+          if [ -n "${PUB_CACHE:-}" ]; then
+            search+=("$PUB_CACHE")
+          fi
+          found=0
+          while IFS= read -r f; do
+            echo "Patching $f"
+            perl -i -pe 's/path\.isUltraConstrained/false/g' "$f"
+            found=$((found + 1))
+          done < <(find "${search[@]}" -name 'PathMonitorConnectivityProvider.swift' 2>/dev/null)
+          if [ "$found" -eq 0 ]; then
+            echo "PathMonitorConnectivityProvider.swift not found in pub-cache" >&2
+            exit 1
+          fi
+          echo "Patched $found file(s)"
 
       - name: Build macOS (unsigned / ad-hoc)
         working-directory: app
