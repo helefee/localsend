@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/pages/chat/chat_list_view.dart';
+import 'package:localsend_app/pages/chat/chat_share_page.dart';
 import 'package:localsend_app/pages/chat/chat_thread_page.dart';
+import 'package:localsend_app/pages/receive_history_page.dart';
+import 'package:localsend_app/pages/troubleshoot_page.dart';
+import 'package:localsend_app/pages/web_share_page.dart';
+import 'package:localsend_app/widget/chat/my_device_tile.dart';
+import 'package:localsend_app/widget/chat/pending_selection_bar.dart';
 import 'package:localsend_app/widget/responsive_builder.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -23,7 +29,8 @@ final chatSelectionProvider = StateProvider<ChatSelection?>((ref) => null);
 /// Width of the conversation list in the two-pane layout.
 const chatListPaneWidth = 320.0;
 
-/// The home tab: the conversation list.
+/// The home tab: this device, the pending selection, the conversations and the nearby devices.
+/// It replaces the former receive and send tabs.
 /// Phones (< 700 px) open a conversation as a new page,
 /// larger screens show the list and the selected conversation side by side.
 class ChatsTab extends StatelessWidget {
@@ -37,8 +44,9 @@ class ChatsTab extends StatelessWidget {
       builder: (sizingInformation) {
         if (sizingInformation.isMobile) {
           return Scaffold(
-            appBar: AppBar(title: Text(t.chatPage.title)),
+            appBar: AppBar(title: Text(t.chatPage.title), actions: const [_HomeMenu()]),
             body: ChatListView(
+              header: _header(),
               selectedPeerKey: null,
               onOpen: (peerKey, device) async {
                 await context.push(() => ChatThreadPage(peerKey: peerKey, device: device));
@@ -52,8 +60,9 @@ class ChatsTab extends StatelessWidget {
             SizedBox(
               width: chatListPaneWidth,
               child: Scaffold(
-                appBar: AppBar(title: Text(t.chatPage.title)),
+                appBar: AppBar(title: Text(t.chatPage.title), actions: const [_HomeMenu()]),
                 body: ChatListView(
+                  header: _header(),
                   selectedPeerKey: selection?.peerKey,
                   onOpen: (peerKey, device) {
                     context.ref.notifier(chatSelectionProvider).setState((_) => ChatSelection(peerKey: peerKey, device: device));
@@ -80,6 +89,59 @@ class ChatsTab extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// This device (formerly the receive tab) and the pending selection.
+List<Widget> _header() => [
+  const MyDeviceTile(),
+  PendingSelectionBar(
+    actionLabel: t.chatPage.pending.chooseDevice,
+    actionIcon: Icons.send,
+    onAction: (context) async => await showSendTargets(context.ref),
+  ),
+  const Divider(height: 1),
+];
+
+enum _HomeMenuItem { send, receiveViaLink, history, troubleshoot }
+
+/// Less frequent actions of the former tabs.
+class _HomeMenu extends StatelessWidget {
+  const _HomeMenu();
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<_HomeMenuItem>(
+      tooltip: t.chatPage.me.menu,
+      onSelected: (item) async {
+        switch (item) {
+          case _HomeMenuItem.send:
+            await showSendTargets(context.ref);
+          case _HomeMenuItem.receiveViaLink:
+            await context.push(() => const WebSharePage());
+          case _HomeMenuItem.history:
+            await context.push(() => const ReceiveHistoryPage());
+          case _HomeMenuItem.troubleshoot:
+            await context.push(() => const TroubleshootPage());
+        }
+      },
+      itemBuilder: (_) => [
+        _item(_HomeMenuItem.send, Icons.send, t.chatPage.share.title),
+        _item(_HomeMenuItem.receiveViaLink, Icons.language, t.chatPage.me.receiveViaLink),
+        _item(_HomeMenuItem.history, Icons.history, t.receiveHistoryPage.title),
+        _item(_HomeMenuItem.troubleshoot, Icons.build_outlined, t.troubleshootPage.title),
+      ],
+    );
+  }
+
+  PopupMenuItem<_HomeMenuItem> _item(_HomeMenuItem value, IconData icon, String label) {
+    return PopupMenuItem(
+      value: value,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [Icon(icon), const SizedBox(width: 12), Text(label)],
+      ),
     );
   }
 }

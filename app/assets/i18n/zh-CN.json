@@ -595,7 +595,7 @@
     "nearby": "附近设备",
     "offline": "该设备当前不在附近，无法发送。",
     "inputHint": "输入消息",
-    "attach": "发送文件",
+    "attach": "添加附件",
     "send": "发送",
     "fileCount": "{count} 个文件",
     "requestExpired": "该请求已失效。",
@@ -608,8 +608,11 @@
     "share": {
       "title": "发送到…",
       "searching": "正在查找附近设备…",
-      "openSendTab": "在“发送”标签中打开",
-      "openSendTabHint": "在那里调整文件或选择设备。"
+      "selectSeveral": "选择多个设备",
+      "sendToCount": "发送到 {count} 台设备",
+      "sendingToCount": "正在发送到 {count} 台设备",
+      "nothing": "还没有要发送的内容。可以添加文件、文件夹或文字。",
+      "other": "其他方式"
     },
     "legacy": {
       "title": "早期接收记录",
@@ -626,6 +629,28 @@
       "waitingForYou": "等待你确认",
       "expired": "已失效",
       "failed": "失败"
+    },
+    "dropToChoose": "松开后选择设备",
+    "deviceInfo": "设备信息",
+    "nearbyEmpty": "还没有找到设备。请确认对方也打开了 LocalSend，并在同一网络中。",
+    "me": {
+      "ready": "可以接收",
+      "off": "接收已关闭",
+      "receiveSettings": "接收设置",
+      "receiving": "接收文件",
+      "receivingHint": "其他设备可以发现本机并向它发送。",
+      "addresses": "IP 地址",
+      "port": "端口",
+      "editName": "在设置中修改名称和端口",
+      "receiveViaLink": "通过浏览器接收",
+      "menu": "更多"
+    },
+    "pending": {
+      "title": "待发送",
+      "summary": "{count} 项 · {size}",
+      "sendHere": "发送到这里",
+      "chooseDevice": "发送到…",
+      "clear": "清空"
     }
   }
 }

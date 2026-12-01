@@ -13,7 +13,6 @@ import 'package:localsend_app/provider/chat/chat_recorder.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
-import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/util/message_preview.dart';
 import 'package:localsend_app/widget/dialogs/pin_dialog.dart';
@@ -434,7 +433,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
         // Pop back to the existing HomePage instead of pushing a new one:
         // a second HomePage attaches a second PageView to the shared PageController,
         // and removing routes without animation orphans a hero in flight.
-        ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send));
+        ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.chats));
         ref.global.dispatch(NavigateAction.popUntilRoot());
       }
 
@@ -860,11 +859,8 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     TransferNotification.stop(sessionId);
     _hashCancelTokens.remove(sessionId)?.cancel();
     _prepareUploadCancelTokens.remove(sessionId)?.cancel();
+    // The pending selection is not cleared here: sends from the chat take the files out of it before sending.
     state = state.removeSession(ref, sessionId);
-    if (sessionState.status == SessionStatus.finished && ref.read(settingsProvider).sendMode == SendMode.single) {
-      // clear selected files
-      ref.redux(selectedSendingFilesProvider).dispatch(ClearSelectionAction());
-    }
   }
 
   void clearAllSessions() {

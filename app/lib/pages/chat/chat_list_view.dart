@@ -3,11 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/chat_message.dart';
 import 'package:localsend_app/model/persistence/conversation.dart';
+import 'package:localsend_app/pages/device_details_page.dart';
+import 'package:localsend_app/pages/troubleshoot_page.dart';
 import 'package:localsend_app/provider/chat/conversation_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/util/device_type_ext.dart';
 import 'package:localsend_app/util/system_date_time_formatter.dart';
 import 'package:localsend_app/widget/chat/message_bubble.dart';
+import 'package:localsend_app/widget/chat/scan_button.dart';
+import 'package:localsend_app/widget/dialogs/address_input_dialog.dart';
+import 'package:localsend_app/widget/dialogs/favorite_dialog.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
@@ -30,6 +35,7 @@ String conversationTitle(String peerKey, String alias) => peerKey == legacyPeerK
 IconData conversationIcon(String peerKey, DeviceType deviceType) => peerKey == legacyPeerKey ? Icons.history : deviceType.icon;
 
 /// All conversations, latest first, plus nearby devices without a conversation.
+/// The nearby section also has the scan, the manual address and the favorites (formerly on the send tab).
 class ChatListView extends StatelessWidget {
   /// The highlighted conversation (two-pane layout).
   final String? selectedPeerKey;
@@ -41,24 +47,37 @@ class ChatListView extends StatelessWidget {
   /// Called after a conversation has been deleted.
   final void Function(String peerKey)? onDeleted;
 
+  /// Shown on top of the list and scrolled with it (this device, the pending selection).
+  final List<Widget> header;
+
   const ChatListView({
     required this.selectedPeerKey,
     required this.onOpen,
     this.onDeleted,
+    this.header = const [],
     super.key,
   });
+
+  Future<void> _openFromDialog(BuildContext context, Widget dialog) async {
+    final device = await showDialog<Device?>(context: context, builder: (_) => dialog);
+    if (device != null) {
+      onOpen(peerKeyOf(fingerprint: device.fingerprint, ip: device.ip), device);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final chat = context.ref.watch(conversationProvider);
     final conversations = chat.sortedConversations;
-    final nearby = context.ref.watch(chatNearbyDevicesProvider).values.where((d) {
+    final allNearby = context.ref.watch(chatNearbyDevicesProvider);
+    final nearby = allNearby.values.where((d) {
       return !chat.conversations.containsKey(peerKeyOf(fingerprint: d.fingerprint, ip: d.ip));
     }).toList();
 
     return ListView(
       children: [
-        if (conversations.isEmpty && nearby.isEmpty)
+        ...header,
+        if (conversations.isEmpty)
           Padding(
             padding: const EdgeInsets.all(32),
             child: Text(t.chatPage.empty, textAlign: TextAlign.center),
@@ -68,23 +87,91 @@ class ChatListView extends StatelessWidget {
             conversation: conversation,
             lastMessage: chat.messagesOf(conversation.peerKey).lastOrNull,
             selected: conversation.peerKey == selectedPeerKey,
+            nearby: findChatDevice(allNearby, conversation.peerKey) != null,
             onTap: () => onOpen(conversation.peerKey, null),
             onDeleted: onDeleted,
           ),
-        if (nearby.isNotEmpty) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-            child: Text(t.chatPage.nearby, style: Theme.of(context).textTheme.titleSmall),
+        Padding(
+          key: const ValueKey('nearby-header'),
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 4, 0),
+          child: Row(
+            children: [
+              Expanded(child: Text(t.chatPage.nearby, style: Theme.of(context).textTheme.titleSmall)),
+              const ScanButton(),
+              IconButton(
+                tooltip: t.sendTab.manualSending,
+                icon: const Icon(Icons.ads_click),
+                onPressed: () async => await _openFromDialog(context, const AddressInputDialog()),
+              ),
+              IconButton(
+                tooltip: t.dialogs.favoriteDialog.title,
+                icon: const Icon(Icons.favorite_border),
+                onPressed: () async => await _openFromDialog(context, const FavoritesDialog()),
+              ),
+            ],
           ),
-          for (final device in nearby)
-            ListTile(
-              leading: CircleAvatar(child: Icon(device.deviceType.icon)),
-              title: Text(device.alias),
-              subtitle: device.deviceModel == null ? null : Text(device.deviceModel!),
-              selected: peerKeyOf(fingerprint: device.fingerprint, ip: device.ip) == selectedPeerKey,
-              onTap: () => onOpen(peerKeyOf(fingerprint: device.fingerprint, ip: device.ip), device),
+        ),
+        if (allNearby.isEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: Text(
+              t.chatPage.nearbyEmpty,
+              style: TextStyle(color: Theme.of(context).colorScheme.outline),
             ),
-        ],
+          ),
+        for (final device in nearby)
+          ListTile(
+            leading: _Avatar(icon: device.deviceType.icon, nearby: true),
+            title: Text(device.alias),
+            subtitle: device.deviceModel == null ? null : Text(device.deviceModel!),
+            selected: peerKeyOf(fingerprint: device.fingerprint, ip: device.ip) == selectedPeerKey,
+            onTap: () => onOpen(peerKeyOf(fingerprint: device.fingerprint, ip: device.ip), device),
+            onLongPress: () async => await context.push(() => DeviceDetailsPage(device: device)),
+          ),
+        if (allNearby.isEmpty)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: TextButton(
+                onPressed: () async => await context.push(() => const TroubleshootPage()),
+                child: Text(t.troubleshootPage.title),
+              ),
+            ),
+          ),
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+}
+
+/// The device icon, with a green dot when the device is nearby (reachable).
+class _Avatar extends StatelessWidget {
+  final IconData icon;
+  final bool nearby;
+
+  const _Avatar({required this.icon, required this.nearby});
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        CircleAvatar(child: Icon(icon)),
+        if (nearby)
+          Positioned(
+            right: -1,
+            bottom: -1,
+            child: Container(
+              width: 12,
+              height: 12,
+              decoration: BoxDecoration(
+                color: Colors.green,
+                shape: BoxShape.circle,
+                border: Border.all(color: Theme.of(context).colorScheme.surface, width: 2),
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -94,6 +181,7 @@ class _ConversationTile extends StatelessWidget {
   final Conversation conversation;
   final ChatMessage? lastMessage;
   final bool selected;
+  final bool nearby;
   final VoidCallback onTap;
   final void Function(String peerKey)? onDeleted;
 
@@ -101,6 +189,7 @@ class _ConversationTile extends StatelessWidget {
     required this.conversation,
     required this.lastMessage,
     required this.selected,
+    required this.nearby,
     required this.onTap,
     required this.onDeleted,
   });
@@ -110,7 +199,7 @@ class _ConversationTile extends StatelessWidget {
     final last = lastMessage;
     return ListTile(
       selected: selected,
-      leading: CircleAvatar(child: Icon(conversationIcon(conversation.peerKey, conversation.deviceType))),
+      leading: _Avatar(icon: conversationIcon(conversation.peerKey, conversation.deviceType), nearby: nearby),
       title: Text(conversationTitle(conversation.peerKey, conversation.alias), maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: last == null ? null : Text(_preview(last), maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: Column(

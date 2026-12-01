@@ -862,7 +862,7 @@ class Translations$chatPage$zh_CN extends Translations$chatPage$en {
   @override
   String get inputHint => '输入消息';
   @override
-  String get attach => '发送文件';
+  String get attach => '添加附件';
   @override
   String get send => '发送';
   @override
@@ -887,6 +887,16 @@ class Translations$chatPage$zh_CN extends Translations$chatPage$en {
   late final Translations$chatPage$legacy$zh_CN legacy = Translations$chatPage$legacy$zh_CN.internal(_root);
   @override
   late final Translations$chatPage$state$zh_CN state = Translations$chatPage$state$zh_CN.internal(_root);
+  @override
+  String get dropToChoose => '松开后选择设备';
+  @override
+  String get deviceInfo => '设备信息';
+  @override
+  String get nearbyEmpty => '还没有找到设备。请确认对方也打开了 LocalSend，并在同一网络中。';
+  @override
+  late final Translations$chatPage$me$zh_CN me = Translations$chatPage$me$zh_CN.internal(_root);
+  @override
+  late final Translations$chatPage$pending$zh_CN pending = Translations$chatPage$pending$zh_CN.internal(_root);
 }
 
 // Path: receiveTab.infoBox
@@ -1664,9 +1674,15 @@ class Translations$chatPage$share$zh_CN extends Translations$chatPage$share$en {
   @override
   String get searching => '正在查找附近设备…';
   @override
-  String get openSendTab => '在“发送”标签中打开';
+  String get selectSeveral => '选择多个设备';
   @override
-  String get openSendTabHint => '在那里调整文件或选择设备。';
+  String sendToCount({required Object count}) => '发送到 ${count} 台设备';
+  @override
+  String sendingToCount({required Object count}) => '正在发送到 ${count} 台设备';
+  @override
+  String get nothing => '还没有要发送的内容。可以添加文件、文件夹或文字。';
+  @override
+  String get other => '其他方式';
 }
 
 // Path: chatPage.legacy
@@ -1709,6 +1725,54 @@ class Translations$chatPage$state$zh_CN extends Translations$chatPage$state$en {
   String get expired => '已失效';
   @override
   String get failed => '失败';
+}
+
+// Path: chatPage.me
+class Translations$chatPage$me$zh_CN extends Translations$chatPage$me$en {
+  Translations$chatPage$me$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+
+  final TranslationsZhCn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get ready => '可以接收';
+  @override
+  String get off => '接收已关闭';
+  @override
+  String get receiveSettings => '接收设置';
+  @override
+  String get receiving => '接收文件';
+  @override
+  String get receivingHint => '其他设备可以发现本机并向它发送。';
+  @override
+  String get addresses => 'IP 地址';
+  @override
+  String get port => '端口';
+  @override
+  String get editName => '在设置中修改名称和端口';
+  @override
+  String get receiveViaLink => '通过浏览器接收';
+  @override
+  String get menu => '更多';
+}
+
+// Path: chatPage.pending
+class Translations$chatPage$pending$zh_CN extends Translations$chatPage$pending$en {
+  Translations$chatPage$pending$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+
+  final TranslationsZhCn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get title => '待发送';
+  @override
+  String summary({required Object count, required Object size}) => '${count} 项 · ${size}';
+  @override
+  String get sendHere => '发送到这里';
+  @override
+  String get chooseDevice => '发送到…';
+  @override
+  String get clear => '清空';
 }
 
 // Path: settingsTab.general.brightnessOptions
