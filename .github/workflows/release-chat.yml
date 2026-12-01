@@ -120,7 +120,7 @@ jobs:
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
-          cache: true
+          cache: false  # cache:true hung 20+ min on the previous iOS job
 
       - name: Install Rust
         run: |
