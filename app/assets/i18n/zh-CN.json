@@ -600,6 +600,7 @@
     "fileCount": "{count} 个文件",
     "incomingWaiting": "请在接收页面中接受或拒绝。",
     "deleteConversation": "删除会话",
+    "selectConversation": "选择一个会话或附近的设备。",
     "deleteConversationContent": "将删除与该设备的聊天记录，已接收的文件会保留。",
     "state": {
       "waitingAccept": "等待对方接受",
