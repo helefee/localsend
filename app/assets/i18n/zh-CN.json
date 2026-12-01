@@ -604,6 +604,12 @@
     "deleteConversationContent": "将删除与该设备的聊天记录，已接收的文件会保留。",
     "resend": "重新发送",
     "filesUnavailable": "文件已不存在。",
+    "share": {
+      "title": "发送到…",
+      "searching": "正在查找附近设备…",
+      "openSendTab": "在“发送”标签中打开",
+      "openSendTabHint": "在那里调整文件或选择设备。"
+    },
     "state": {
       "waitingAccept": "等待对方接受",
       "transferring": "传输中",

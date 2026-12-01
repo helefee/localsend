@@ -605,6 +605,12 @@
     "deleteConversationContent": "The chat history with this device will be deleted. Received files are kept.",
     "resend": "Send again",
     "filesUnavailable": "The files are no longer available.",
+    "share": {
+      "title": "Send to…",
+      "searching": "Looking for nearby devices…",
+      "openSendTab": "Open in the Send tab",
+      "openSendTabHint": "Choose the files or the device there."
+    },
     "state": {
       "waitingAccept": "Waiting for acceptance",
       "transferring": "Transferring",

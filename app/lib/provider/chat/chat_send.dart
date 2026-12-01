@@ -8,6 +8,7 @@ import 'package:localsend_app/model/persistence/chat_message.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_isolates/model/device.dart';
+import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
@@ -99,4 +100,16 @@ bool resendMessage(Ref ref, Device target, ChatMessage message) {
   }
   unawaited(sendFilesFromChat(ref, target, files));
   return true;
+}
+
+/// Whether [file] is a message created with [createMessageCrossFile].
+bool isMessageCrossFile(CrossFile file) => file.fileType == FileType.text && file.path == null && file.bytes != null;
+
+/// Sends a mixed selection (e.g. shared by another app): every message as its own text message,
+/// then all files together. One after another, because the receiver accepts one session at a time.
+Future<void> sendSelectionFromChat(Ref ref, Device target, List<CrossFile> selection) async {
+  for (final message in selection.where(isMessageCrossFile)) {
+    await sendFilesFromChat(ref, target, [message]);
+  }
+  await sendFilesFromChat(ref, target, selection.whereNot(isMessageCrossFile).toList());
 }

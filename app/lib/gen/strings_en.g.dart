@@ -999,6 +999,7 @@ class Translations$chatPage$en {
   /// en: 'The files are no longer available.'
   String get filesUnavailable => 'The files are no longer available.';
 
+  late final Translations$chatPage$share$en share = Translations$chatPage$share$en.internal(_root);
   late final Translations$chatPage$state$en state = Translations$chatPage$state$en.internal(_root);
 }
 
@@ -1932,6 +1933,27 @@ class Translations$dialogs$zoom$en {
 
   /// en: 'URL'
   String get title => 'URL';
+}
+
+// Path: chatPage.share
+class Translations$chatPage$share$en {
+  Translations$chatPage$share$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Send to…'
+  String get title => 'Send to…';
+
+  /// en: 'Looking for nearby devices…'
+  String get searching => 'Looking for nearby devices…';
+
+  /// en: 'Open in the Send tab'
+  String get openSendTab => 'Open in the Send tab';
+
+  /// en: 'Choose the files or the device there.'
+  String get openSendTabHint => 'Choose the files or the device there.';
 }
 
 // Path: chatPage.state

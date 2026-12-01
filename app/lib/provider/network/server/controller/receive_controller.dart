@@ -5,8 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
 import 'package:localsend_app/model/state/server/receiving_file.dart';
+import 'package:localsend_app/pages/chat/chat_share_page.dart';
 import 'package:localsend_app/pages/home_page.dart';
-import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/pages/progress_page.dart';
 import 'package:localsend_app/pages/receive_page.dart';
 import 'package:localsend_app/provider/chat/incoming_request_router.dart';
@@ -627,12 +627,9 @@ class ReceiveController {
       return;
     }
 
-    // ignore: unawaited_futures, discarded_futures
-    server.ref.redux(selectedSendingFilesProvider).dispatchAsyncTakeResult(LoadSelectionFromArgsAction(args)).then((filesAdded) {
-      if (filesAdded) {
-        server.ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send));
-      }
-    });
+    // Picks the conversation, see [ChatSharePage].
+    // ignore: discarded_futures
+    crossFilesFromArgs(args).then((files) => openChatSharePage(server.ref, files));
   }
 
   /// Accepts the file request with the given [fileNameMap] (file id -> desired file name).

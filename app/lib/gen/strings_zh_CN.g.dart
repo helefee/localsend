@@ -880,6 +880,8 @@ class Translations$chatPage$zh_CN extends Translations$chatPage$en {
   @override
   String get filesUnavailable => '文件已不存在。';
   @override
+  late final Translations$chatPage$share$zh_CN share = Translations$chatPage$share$zh_CN.internal(_root);
+  @override
   late final Translations$chatPage$state$zh_CN state = Translations$chatPage$state$zh_CN.internal(_root);
 }
 
@@ -1644,6 +1646,23 @@ class Translations$dialogs$zoom$zh_CN extends Translations$dialogs$zoom$en {
   // Translations
   @override
   String get title => 'URL';
+}
+
+// Path: chatPage.share
+class Translations$chatPage$share$zh_CN extends Translations$chatPage$share$en {
+  Translations$chatPage$share$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+
+  final TranslationsZhCn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get title => '发送到…';
+  @override
+  String get searching => '正在查找附近设备…';
+  @override
+  String get openSendTab => '在“发送”标签中打开';
+  @override
+  String get openSendTabHint => '在那里调整文件或选择设备。';
 }
 
 // Path: chatPage.state

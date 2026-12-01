@@ -300,73 +300,77 @@ class RemoveSelectedFileAction extends ReduxAction<SelectedSendingFilesNotifier,
 
 /// Loads the selection from the arguments of the app start.
 /// Returns `true` if files were added.
-class LoadSelectionFromArgsAction extends AsyncReduxActionWithResult<SelectedSendingFilesNotifier, List<CrossFile>, bool> {
-  final List<String> args;
+/// Adds already converted files, e.g. from [crossFilesFromArgs].
+/// Messages (no path) are always added, files only if they are not selected yet.
+class AddCrossFilesAction extends ReduxAction<SelectedSendingFilesNotifier, List<CrossFile>> {
+  final List<CrossFile> files;
 
-  LoadSelectionFromArgsAction(this.args);
+  AddCrossFilesAction(this.files);
 
   @override
-  Future<(List<CrossFile>, bool)> reduce() async {
-    bool filesAdded = false;
-    bool nextShare = false;
-    bool nextText = false;
-    for (final arg in args) {
-      if (arg == '--share') {
-        nextShare = true;
-        continue;
-      }
-      if (arg == '--text' || arg == '-t') {
-        nextText = true;
-        continue;
-      }
-      if (nextShare) {
-        nextShare = false;
-        final json = jsonDecode(arg);
-        final SharedMedia payload = SharedMedia.decode(json);
-        final message = payload.content;
-        if (message != null && message.trim().isNotEmpty) {
-          dispatch(AddMessageAction(message: message));
-        }
-        await dispatchAsync(
-          AddFilesAction(
-            files: payload.attachments?.where((a) => a != null).cast<SharedAttachment>() ?? <SharedAttachment>[],
-            converter: CrossFileConverters.convertSharedAttachment,
-          ),
-        );
-        filesAdded = true;
-        continue;
-      }
-      if (nextText) {
-        nextText = false;
-        if (arg.trim().isNotEmpty) {
-          dispatch(AddMessageAction(message: arg.trim()));
-          filesAdded = true;
-        }
-        continue;
-      }
-      if (arg.startsWith('-')) {
-        continue;
-      }
-
-      final file = File(arg);
-      final directory = Directory(arg);
-
-      if (file.existsSync()) {
-        await dispatchAsync(
-          AddFilesAction(
-            files: [file],
-            converter: CrossFileConverters.convertFile,
-          ),
-        );
-        filesAdded = true;
-      } else if (directory.existsSync()) {
-        await dispatchAsync(AddDirectoryAction(arg));
-        filesAdded = true;
+  List<CrossFile> reduce() {
+    final newFiles = <CrossFile>[];
+    for (final file in files) {
+      final isAlreadySelect = file.path != null && [...state, ...newFiles].any((element) => element.isSameFile(otherFile: file));
+      if (!isAlreadySelect) {
+        newFiles.add(file);
       }
     }
-
-    return (state, filesAdded);
+    return List.unmodifiable([...state, ...newFiles]);
   }
+}
+
+/// Reads the files, directories (`folder/sub/file.txt`), messages (`--text`) and share payloads (`--share`)
+/// passed as command line arguments.
+Future<List<CrossFile>> crossFilesFromArgs(List<String> args) async {
+  final result = <CrossFile>[];
+  bool nextShare = false;
+  bool nextText = false;
+  for (final arg in args) {
+    if (arg == '--share') {
+      nextShare = true;
+      continue;
+    }
+    if (arg == '--text' || arg == '-t') {
+      nextText = true;
+      continue;
+    }
+    if (nextShare) {
+      nextShare = false;
+      final json = jsonDecode(arg);
+      result.addAll(await crossFilesFromSharedMedia(SharedMedia.decode(json)));
+      continue;
+    }
+    if (nextText) {
+      nextText = false;
+      if (arg.trim().isNotEmpty) {
+        result.add(createMessageCrossFile(arg.trim()));
+      }
+      continue;
+    }
+    if (arg.startsWith('-')) {
+      continue;
+    }
+
+    final file = File(arg);
+    final directory = Directory(arg);
+
+    if (file.existsSync()) {
+      result.add(await CrossFileConverters.convertFile(file));
+    } else if (directory.existsSync()) {
+      result.addAll(await readDirectoryAsCrossFiles(arg));
+    }
+  }
+  return result;
+}
+
+/// The message and the files shared by another app.
+Future<List<CrossFile>> crossFilesFromSharedMedia(SharedMedia payload) async {
+  final message = payload.content;
+  return [
+    if (message != null && message.trim().isNotEmpty) createMessageCrossFile(message),
+    for (final attachment in payload.attachments?.nonNulls ?? <SharedAttachment>[]) await CrossFileConverters.convertSharedAttachment(attachment),
+  ];
 }
 
 /// Removes all files from the list.
