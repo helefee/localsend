@@ -1,13 +1,11 @@
 import 'dart:async';
 
-import 'package:collection/collection.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
-import 'package:localsend_app/model/persistence/chat_message.dart';
 import 'package:localsend_app/pages/chat/chat_list_view.dart';
 import 'package:localsend_app/provider/chat/chat_send.dart';
 import 'package:localsend_app/provider/chat/conversation_provider.dart';
@@ -45,7 +43,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> with Refena {
     ensureRef((ref) {
       final conversations = ref.redux(conversationProvider);
       _conversations = conversations;
-      conversations.dispatch(OpenConversationAction(widget.peerKey));
+      conversations.dispatch(OpenConversationAction(widget.peerKey, device: widget.device));
     });
   }
 
@@ -66,8 +64,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> with Refena {
   }
 
   Device? _findDevice() {
-    final nearby = ref.watch(chatNearbyDevicesProvider);
-    return nearby.values.firstWhereOrNull((d) => peerKeyOf(fingerprint: d.fingerprint, ip: d.ip) == widget.peerKey) ?? widget.device;
+    return findChatDevice(ref.watch(chatNearbyDevicesProvider), widget.peerKey) ?? widget.device;
   }
 
   Future<void> _sendText(Device device) async {

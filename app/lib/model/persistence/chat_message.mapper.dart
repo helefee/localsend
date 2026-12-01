@@ -135,6 +135,8 @@ class MessageStateMapper extends EnumMapper<MessageState> {
         return MessageState.canceled;
       case r'failed':
         return MessageState.failed;
+      case r'expired':
+        return MessageState.expired;
       default:
         return MessageState.values[7];
     }
@@ -159,6 +161,8 @@ class MessageStateMapper extends EnumMapper<MessageState> {
         return r'canceled';
       case MessageState.failed:
         return r'failed';
+      case MessageState.expired:
+        return r'expired';
     }
   }
 }

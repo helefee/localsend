@@ -599,7 +599,7 @@
     "attach": "Send files",
     "send": "Send",
     "fileCount": "{count} files",
-    "incomingWaiting": "Accept or decline in the receive dialog.",
+    "requestExpired": "This request is no longer available.",
     "deleteConversation": "Delete conversation",
     "selectConversation": "Select a conversation or a nearby device.",
     "deleteConversationContent": "The chat history with this device will be deleted. Received files are kept.",
@@ -611,6 +611,8 @@
       "declined": "Declined",
       "busy": "Recipient is busy",
       "canceled": "Canceled",
+      "waitingForYou": "Waiting for your answer",
+      "expired": "Expired",
       "failed": "Failed"
     }
   }

@@ -5,15 +5,18 @@ import 'package:flutter/material.dart';
 import 'package:localsend_app/config/init.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
+import 'package:localsend_app/pages/chat/chat_list_view.dart';
 import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/pages/tabs/chats_tab.dart';
 import 'package:localsend_app/pages/tabs/receive_tab.dart';
 import 'package:localsend_app/pages/tabs/send_tab.dart';
 import 'package:localsend_app/pages/tabs/settings_tab.dart';
+import 'package:localsend_app/provider/chat/chat_send.dart';
 import 'package:localsend_app/provider/chat/conversation_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/util/native/cross_file_converters.dart';
 import 'package:localsend_app/widget/responsive_builder.dart';
+import 'package:localsend_isolates/model/device.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
 enum HomeTab {
@@ -71,6 +74,16 @@ class _HomePageState extends State<HomePage> with Refena {
     });
   }
 
+  /// The device of the conversation shown on screen, if it can be reached.
+  Device? _openChatDevice() {
+    final chat = ref.read(conversationProvider);
+    final peerKey = chat.openPeerKey;
+    if (peerKey == null) {
+      return null;
+    }
+    return findChatDevice(ref.read(chatNearbyDevicesProvider), peerKey) ?? chat.openDevice;
+  }
+
   @override
   Widget build(BuildContext context) {
     Translations.of(context); // rebuild on locale change
@@ -92,6 +105,17 @@ class _HomePageState extends State<HomePage> with Refena {
         // the drop may contain a mix of files and directories
         final droppedDirectories = event.files.where((file) => Directory(file.path).existsSync()).toList();
         final droppedFiles = event.files.where((file) => !Directory(file.path).existsSync()).toList();
+
+        // An open conversation receives the dropped items directly.
+        final chatDevice = vm.currentTab == HomeTab.chats ? _openChatDevice() : null;
+        if (chatDevice != null) {
+          final files = [
+            for (final directory in droppedDirectories) ...await readDirectoryAsCrossFiles(directory.path),
+            for (final file in droppedFiles) await CrossFileConverters.convertXFile(file),
+          ];
+          await sendFilesFromChat(ref, chatDevice, files);
+          return;
+        }
 
         for (final directory in droppedDirectories) {
           await ref.redux(selectedSendingFilesProvider).dispatchAsync(AddDirectoryAction(directory.path));

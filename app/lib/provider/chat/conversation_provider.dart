@@ -24,10 +24,14 @@ class ChatState {
   /// The conversation currently shown on screen (its messages count as read).
   final String? openPeerKey;
 
+  /// The device the open conversation has been started with, if it is not discovered (yet).
+  final Device? openDevice;
+
   const ChatState({
     required this.conversations,
     required this.messages,
     required this.openPeerKey,
+    this.openDevice,
   });
 
   /// Conversations ordered by the latest activity.
@@ -52,11 +56,13 @@ class ChatState {
     Map<String, Conversation>? conversations,
     Map<String, List<ChatMessage>>? messages,
     String? Function()? openPeerKey,
+    Device? Function()? openDevice,
   }) {
     return ChatState(
       conversations: conversations ?? this.conversations,
       messages: messages ?? this.messages,
       openPeerKey: openPeerKey != null ? openPeerKey() : this.openPeerKey,
+      openDevice: openDevice != null ? openDevice() : this.openDevice,
     );
   }
 }
@@ -72,11 +78,23 @@ class ConversationService extends ReduxNotifier<ChatState> {
     return ChatState(
       conversations: {...initial.conversations},
       messages: {
-        for (final entry in initial.messages.entries) entry.key: List.unmodifiable(entry.value),
+        for (final entry in initial.messages.entries) entry.key: List.unmodifiable(entry.value.map(resolveStaleMessage)),
       },
       openPeerKey: null,
     );
   }
+}
+
+/// Messages are loaded on app start: a session that was still running
+/// when the app has been closed cannot be continued.
+ChatMessage resolveStaleMessage(ChatMessage message) {
+  if (message.state.isFinal) {
+    return message;
+  }
+  if (message.direction == MessageDirection.incoming && message.state == MessageState.waitingAccept) {
+    return message.copyWith(state: MessageState.expired);
+  }
+  return message.copyWith(state: MessageState.failed);
 }
 
 /// Information about the peer, updated with every message.
@@ -169,20 +187,24 @@ class RecordMessageAction extends ReduxAction<ConversationService, ChatState> {
 class OpenConversationAction extends ReduxAction<ConversationService, ChatState> {
   final String? peerKey;
 
-  OpenConversationAction(this.peerKey);
+  /// The device the conversation has been opened with (see [ChatState.openDevice]).
+  final Device? device;
+
+  OpenConversationAction(this.peerKey, {this.device});
 
   @override
   ChatState reduce() {
     final key = peerKey;
     final conversation = key == null ? null : state.conversations[key];
     if (conversation == null || conversation.unreadCount == 0) {
-      return state.copyWith(openPeerKey: () => key);
+      return state.copyWith(openPeerKey: () => key, openDevice: () => device);
     }
     final updated = conversation.copyWith(unreadCount: 0);
     unawaited(notifier._store.saveConversation(updated));
     return state.copyWith(
       conversations: {...state.conversations, key!: updated},
       openPeerKey: () => key,
+      openDevice: () => device,
     );
   }
 }

@@ -9,6 +9,7 @@ import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/pages/progress_page.dart';
 import 'package:localsend_app/pages/receive_page.dart';
+import 'package:localsend_app/provider/chat/incoming_request_router.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
@@ -182,7 +183,32 @@ class ReceiveController {
           );
     }
 
-    final receiveProvider = ViewProvider((ref) {
+    server.ref.notifier(selectedReceivingFilesProvider).setFiles(files.values.toList());
+
+    final session = server.getState().session!;
+    if (tryHandleRequestInChat(server.ref, session, webUpload: server.getState().webUpload)) {
+      // The request is answered in the chat bubble, see [acceptRequestFromChat].
+      _chatSessionId = sessionId;
+      if (message != null) {
+        // A message needs no decision: it is shown in the chat right away ("read and close").
+        await acceptFileRequest({});
+      }
+      return;
+    }
+
+    // ignore: use_build_context_synchronously, unawaited_futures
+    Routerino.context.push(() => ReceivePage(_receivePageVm(message)));
+  }
+
+  /// The session handled in the chat (no [ReceivePage] or [ProgressPage]).
+  String? _chatSessionId;
+
+  @visibleForTesting
+  set debugChatSessionId(String? sessionId) => _chatSessionId = sessionId;
+
+  /// The view model of the [ReceivePage] for the current session.
+  ViewProvider<ReceivePageVm> _receivePageVm(String? message) {
+    return ViewProvider((ref) {
       // No select: comparing the selected session runs the dart_mappable deep equality
       // over the whole files map on every state change.
       final session = ref.watch(serverProvider)?.session;
@@ -229,11 +255,69 @@ class ReceiveController {
         },
       );
     });
+  }
 
-    server.ref.notifier(selectedReceivingFilesProvider).setFiles(files.values.toList());
+  /// Accepts the request [sessionId] with all files from the chat.
+  /// Returns false if the request is no longer waiting for a decision (e.g. the sender gave up).
+  Future<bool> acceptRequestFromChat(String sessionId) async {
+    final session = server.getStateOrNull()?.session;
+    if (session == null || session.sessionId != sessionId || session.status != SessionStatus.waiting) {
+      return false;
+    }
+    _chatSessionId = sessionId;
+    await acceptFileRequest(server.ref.read(selectedReceivingFilesProvider));
+    return true;
+  }
 
-    // ignore: use_build_context_synchronously, unawaited_futures
-    Routerino.context.push(() => ReceivePage(receiveProvider));
+  /// Declines the request [sessionId] from the chat.
+  /// Returns false if the request is no longer waiting for a decision.
+  bool declineRequestFromChat(String sessionId) {
+    final session = server.getStateOrNull()?.session;
+    if (session == null || session.sessionId != sessionId || session.status != SessionStatus.waiting) {
+      return false;
+    }
+    declineFileRequest();
+    return true;
+  }
+
+  /// Opens the [ReceivePage] for the waiting request [sessionId],
+  /// e.g. to select single files or to change the destination.
+  /// Returns false if the request is no longer waiting for a decision.
+  bool openReceivePageFromChat(String sessionId) {
+    final session = server.getStateOrNull()?.session;
+    if (session == null || session.sessionId != sessionId || session.status != SessionStatus.waiting) {
+      return false;
+    }
+    // The page takes over the session: accepting there shows the progress page as before.
+    _chatSessionId = null;
+    // ignore: discarded_futures
+    Routerino.context.push(() => ReceivePage(_receivePageVm(session.message)));
+    return true;
+  }
+
+  /// Called on every change of the receive session.
+  /// Sessions handled in the chat are closed automatically once they are over,
+  /// because there is no page whose close button would do it.
+  /// Sessions with failed files are kept open, so the sender can retry them.
+  void onSessionChanged(ReceiveSessionState? prev, ReceiveSessionState? next) {
+    final chatSessionId = _chatSessionId;
+    if (chatSessionId == null) {
+      return;
+    }
+    if (next == null || next.sessionId != chatSessionId) {
+      _chatSessionId = null;
+      return;
+    }
+    const closeStates = {SessionStatus.finished, SessionStatus.canceledBySender, SessionStatus.canceledByReceiver, SessionStatus.declined};
+    if (prev?.status != next.status && closeStates.contains(next.status)) {
+      // Close after the current event (e.g. the response to the sender) has been handled.
+      Future.delayed(Duration.zero, () {
+        final current = server.getStateOrNull()?.session;
+        if (current != null && current.sessionId == chatSessionId && current.status == next.status) {
+          closeSession();
+        }
+      });
+    }
   }
 
   /// An accepted file started being uploaded.
