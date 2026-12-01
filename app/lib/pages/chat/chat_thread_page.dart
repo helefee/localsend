@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:collection/collection.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
@@ -6,9 +8,9 @@ import 'package:flutter/services.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/persistence/chat_message.dart';
+import 'package:localsend_app/pages/chat/chat_list_view.dart';
 import 'package:localsend_app/provider/chat/chat_send.dart';
 import 'package:localsend_app/provider/chat/conversation_provider.dart';
-import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/util/device_type_ext.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart' as android_channel;
 import 'package:localsend_app/util/native/cross_file_converters.dart';
@@ -50,15 +52,21 @@ class _ChatThreadPageState extends State<ChatThreadPage> with Refena {
   @override
   void dispose() {
     final conversations = _conversations;
-    if (conversations != null && conversations.notifier.state.openPeerKey == widget.peerKey) {
-      conversations.dispatch(OpenConversationAction(null));
+    if (conversations != null) {
+      // The widget tree is locked during dispose, so the listeners are notified afterwards.
+      // Another conversation may have been opened in the meantime (two-pane layout).
+      scheduleMicrotask(() {
+        if (conversations.notifier.state.openPeerKey == widget.peerKey) {
+          conversations.dispatch(OpenConversationAction(null));
+        }
+      });
     }
     _textController.dispose();
     super.dispose();
   }
 
   Device? _findDevice() {
-    final nearby = ref.watch(nearbyDevicesProvider.select((s) => s.allDevices));
+    final nearby = ref.watch(chatNearbyDevicesProvider);
     return nearby.values.firstWhereOrNull((d) => peerKeyOf(fingerprint: d.fingerprint, ip: d.ip) == widget.peerKey) ?? widget.device;
   }
 
