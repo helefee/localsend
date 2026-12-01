@@ -178,4 +178,12 @@ void main() {
     );
     expect(find.text(t.chatPage.resend), findsNothing);
   });
+
+  testWidgets('an imported message shows the alias of its sender', (tester) async {
+    await _pump(
+      tester,
+      _message(direction: MessageDirection.incoming, kind: MessageKind.text, state: MessageState.done, text: 'Hi').copyWith(senderAlias: 'Old Phone'),
+    );
+    expect(find.text('Old Phone'), findsOneWidget);
+  });
 }

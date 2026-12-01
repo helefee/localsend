@@ -51,6 +51,11 @@ class MessageBubble extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (message.senderAlias != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(message.senderAlias!, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: colorScheme.primary)),
+                    ),
                   if (message.kind == MessageKind.text)
                     _TextContent(text: message.text ?? '')
                   else

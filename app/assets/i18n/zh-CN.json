@@ -610,6 +610,10 @@
       "openSendTab": "在“发送”标签中打开",
       "openSendTabHint": "在那里调整文件或选择设备。"
     },
+    "legacy": {
+      "title": "早期接收记录",
+      "hint": "从旧版本的接收历史导入。不在收藏中的发送方无法对应到具体设备。"
+    },
     "state": {
       "waitingAccept": "等待对方接受",
       "transferring": "传输中",

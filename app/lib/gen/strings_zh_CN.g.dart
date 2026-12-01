@@ -882,6 +882,8 @@ class Translations$chatPage$zh_CN extends Translations$chatPage$en {
   @override
   late final Translations$chatPage$share$zh_CN share = Translations$chatPage$share$zh_CN.internal(_root);
   @override
+  late final Translations$chatPage$legacy$zh_CN legacy = Translations$chatPage$legacy$zh_CN.internal(_root);
+  @override
   late final Translations$chatPage$state$zh_CN state = Translations$chatPage$state$zh_CN.internal(_root);
 }
 
@@ -1663,6 +1665,19 @@ class Translations$chatPage$share$zh_CN extends Translations$chatPage$share$en {
   String get openSendTab => '在“发送”标签中打开';
   @override
   String get openSendTabHint => '在那里调整文件或选择设备。';
+}
+
+// Path: chatPage.legacy
+class Translations$chatPage$legacy$zh_CN extends Translations$chatPage$legacy$en {
+  Translations$chatPage$legacy$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+
+  final TranslationsZhCn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get title => '早期接收记录';
+  @override
+  String get hint => '从旧版本的接收历史导入。不在收藏中的发送方无法对应到具体设备。';
 }
 
 // Path: chatPage.state

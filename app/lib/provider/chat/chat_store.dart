@@ -184,7 +184,7 @@ class FileChatStore implements ChatStore {
     });
   }
 
-  /// Waits until all pending writes are done. Only for tests.
+  /// Waits until all pending writes are done.
   Future<void> flush() => _queue;
 }
 

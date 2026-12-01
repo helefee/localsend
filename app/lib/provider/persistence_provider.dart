@@ -55,6 +55,9 @@ const _stunServers = 'ls_stun_servers';
 // Received file history
 const _receiveHistory = 'ls_receive_history';
 
+// Set by migration 5 until the receive history has been imported into the chat history
+const _chatHistoryImportPending = 'ls_chat_history_import_pending';
+
 // Favorites
 const _favorites = 'ls_favorites';
 
@@ -263,6 +266,15 @@ class PersistenceService {
   Future<void> setReceiveHistory(List<ReceiveHistoryEntry> entries) async {
     final historyRaw = entries.map((entry) => jsonEncode(entry.toJson())).toList();
     await _prefs.setStringList(_receiveHistory, historyRaw);
+  }
+
+  /// Whether the receive history still has to be imported into the chat history (migration 5).
+  bool isChatHistoryImportPending() {
+    return _prefs.getBool(_chatHistoryImportPending) ?? false;
+  }
+
+  Future<void> setChatHistoryImportDone() async {
+    await _prefs.remove(_chatHistoryImportPending);
   }
 
   List<FavoriteDevice> getFavorites() {

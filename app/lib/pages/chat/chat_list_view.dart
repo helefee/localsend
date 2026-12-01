@@ -23,6 +23,12 @@ Device? findChatDevice(Map<String, Device> nearby, String peerKey) {
   return nearby.values.firstWhereOrNull((d) => peerKeyOf(fingerprint: d.fingerprint, ip: d.ip) == peerKey);
 }
 
+/// The title of a conversation: the alias of the peer, or the name of the imported old receive history.
+String conversationTitle(String peerKey, String alias) => peerKey == legacyPeerKey ? t.chatPage.legacy.title : alias;
+
+/// The icon of a conversation.
+IconData conversationIcon(String peerKey, DeviceType deviceType) => peerKey == legacyPeerKey ? Icons.history : deviceType.icon;
+
 /// All conversations, latest first, plus nearby devices without a conversation.
 class ChatListView extends StatelessWidget {
   /// The highlighted conversation (two-pane layout).
@@ -104,8 +110,8 @@ class _ConversationTile extends StatelessWidget {
     final last = lastMessage;
     return ListTile(
       selected: selected,
-      leading: CircleAvatar(child: Icon(conversation.deviceType.icon)),
-      title: Text(conversation.alias, maxLines: 1, overflow: TextOverflow.ellipsis),
+      leading: CircleAvatar(child: Icon(conversationIcon(conversation.peerKey, conversation.deviceType))),
+      title: Text(conversationTitle(conversation.peerKey, conversation.alias), maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: last == null ? null : Text(_preview(last), maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: Column(
         mainAxisAlignment: MainAxisAlignment.center,

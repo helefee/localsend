@@ -1000,6 +1000,7 @@ class Translations$chatPage$en {
   String get filesUnavailable => 'The files are no longer available.';
 
   late final Translations$chatPage$share$en share = Translations$chatPage$share$en.internal(_root);
+  late final Translations$chatPage$legacy$en legacy = Translations$chatPage$legacy$en.internal(_root);
   late final Translations$chatPage$state$en state = Translations$chatPage$state$en.internal(_root);
 }
 
@@ -1954,6 +1955,22 @@ class Translations$chatPage$share$en {
 
   /// en: 'Choose the files or the device there.'
   String get openSendTabHint => 'Choose the files or the device there.';
+}
+
+// Path: chatPage.legacy
+class Translations$chatPage$legacy$en {
+  Translations$chatPage$legacy$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Earlier receive history'
+  String get title => 'Earlier receive history';
+
+  /// en: 'Imported from the receive history of an earlier version. Senders that are not among your favorites cannot be assigned to a device.'
+  String get hint =>
+      'Imported from the receive history of an earlier version. Senders that are not among your favorites cannot be assigned to a device.';
 }
 
 // Path: chatPage.state

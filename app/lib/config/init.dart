@@ -15,6 +15,7 @@ import 'package:localsend_app/provider/animation_provider.dart';
 import 'package:localsend_app/provider/app_arguments_provider.dart';
 import 'package:localsend_app/provider/chat/chat_store.dart';
 import 'package:localsend_app/provider/chat/conversation_provider.dart';
+import 'package:localsend_app/provider/chat/legacy_history_import.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
@@ -159,10 +160,12 @@ Future<RefenaContainer> preInit(List<String> args) async {
 
   ChatStore chatStore;
   try {
-    chatStore = await FileChatStore.open(
-      await getChatDirectory(portable: persistenceService.isPortableMode()),
-      enabled: persistenceService.isSaveToHistory,
-    );
+    final chatDirectory = await getChatDirectory(portable: persistenceService.isPortableMode());
+    var fileChatStore = await FileChatStore.open(chatDirectory, enabled: persistenceService.isSaveToHistory);
+    if (persistenceService.isChatHistoryImportPending()) {
+      fileChatStore = await _importLegacyReceiveHistory(persistenceService, fileChatStore);
+    }
+    chatStore = fileChatStore;
   } catch (e) {
     _logger.warning('Could not open the chat history', e);
     chatStore = InMemoryChatStore();
@@ -213,6 +216,30 @@ Future<RefenaContainer> preInit(List<String> args) async {
   await container.redux(parentIsolateProvider).dispatchAsync(IsolateSetupAction());
 
   return container;
+}
+
+/// Imports the receive history of older versions into the chat history once (migration 5).
+/// Returns the store with the imported messages loaded.
+Future<FileChatStore> _importLegacyReceiveHistory(PersistenceService persistence, FileChatStore store) async {
+  try {
+    if (persistence.isSaveToHistory()) {
+      final import = buildLegacyImport(
+        history: persistence.getReceiveHistory(),
+        favorites: persistence.getFavorites(),
+        existing: store.initial,
+      );
+      if (import.isNotEmpty) {
+        await writeLegacyImport(store, import);
+        _logger.info('Imported ${import.values.fold(0, (sum, m) => sum + m.length)} entries of the receive history into the chat');
+        store = await FileChatStore.open(store.directory, enabled: persistence.isSaveToHistory);
+      }
+    }
+  } catch (e, st) {
+    // Not worth a retry on every start: the receive history stays available on the receive tab.
+    _logger.warning('Could not import the receive history', e, st);
+  }
+  await persistence.setChatHistoryImportDone();
+  return store;
 }
 
 StreamSubscription? _sharedMediaSubscription;

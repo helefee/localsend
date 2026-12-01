@@ -6,10 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
+import 'package:localsend_app/model/persistence/chat_message.dart';
 import 'package:localsend_app/pages/chat/chat_list_view.dart';
 import 'package:localsend_app/provider/chat/chat_send.dart';
 import 'package:localsend_app/provider/chat/conversation_provider.dart';
-import 'package:localsend_app/util/device_type_ext.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart' as android_channel;
 import 'package:localsend_app/util/native/cross_file_converters.dart';
 import 'package:localsend_app/widget/chat/message_bubble.dart';
@@ -97,14 +97,14 @@ class _ChatThreadPageState extends State<ChatThreadPage> with Refena {
     final conversation = chat.conversations[widget.peerKey];
     final messages = chat.messagesOf(widget.peerKey);
     final device = _findDevice();
-    final alias = conversation?.alias ?? device?.alias ?? widget.peerKey;
+    final alias = conversationTitle(widget.peerKey, conversation?.alias ?? device?.alias ?? widget.peerKey);
     final deviceType = conversation?.deviceType ?? device?.deviceType ?? DeviceType.desktop;
 
     return Scaffold(
       appBar: AppBar(
         title: Row(
           children: [
-            Icon(deviceType.icon),
+            Icon(conversationIcon(widget.peerKey, deviceType)),
             const SizedBox(width: 10),
             Expanded(child: Text(alias, overflow: TextOverflow.ellipsis)),
           ],
@@ -128,7 +128,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> with Refena {
             if (device == null)
               Padding(
                 padding: const EdgeInsets.all(16),
-                child: Text(t.chatPage.offline, textAlign: TextAlign.center),
+                child: Text(widget.peerKey == legacyPeerKey ? t.chatPage.legacy.hint : t.chatPage.offline, textAlign: TextAlign.center),
               )
             else
               Padding(

@@ -611,6 +611,10 @@
       "openSendTab": "Open in the Send tab",
       "openSendTabHint": "Choose the files or the device there."
     },
+    "legacy": {
+      "title": "Earlier receive history",
+      "hint": "Imported from the receive history of an earlier version. Senders that are not among your favorites cannot be assigned to a device."
+    },
     "state": {
       "waitingAccept": "Waiting for acceptance",
       "transferring": "Transferring",

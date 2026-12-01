@@ -473,6 +473,12 @@ class ChatMessageMapper extends ClassMapperBase<ChatMessage> {
     'timestamp',
     _$timestamp,
   );
+  static String? _$senderAlias(ChatMessage v) => v.senderAlias;
+  static const Field<ChatMessage, String> _f$senderAlias = Field(
+    'senderAlias',
+    _$senderAlias,
+    opt: true,
+  );
 
   @override
   final MappableFields<ChatMessage> fields = const {
@@ -486,6 +492,7 @@ class ChatMessageMapper extends ClassMapperBase<ChatMessage> {
     #state: _f$state,
     #errorMessage: _f$errorMessage,
     #timestamp: _f$timestamp,
+    #senderAlias: _f$senderAlias,
   };
 
   static ChatMessage _instantiate(DecodingData data) {
@@ -500,6 +507,7 @@ class ChatMessageMapper extends ClassMapperBase<ChatMessage> {
       state: data.dec(_f$state),
       errorMessage: data.dec(_f$errorMessage),
       timestamp: data.dec(_f$timestamp),
+      senderAlias: data.dec(_f$senderAlias),
     );
   }
 
@@ -580,6 +588,7 @@ abstract class ChatMessageCopyWith<$R, $In extends ChatMessage, $Out>
     MessageState? state,
     String? errorMessage,
     DateTime? timestamp,
+    String? senderAlias,
   });
   ChatMessageCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
 }
@@ -615,6 +624,7 @@ class _ChatMessageCopyWithImpl<$R, $Out>
     MessageState? state,
     Object? errorMessage = $none,
     DateTime? timestamp,
+    Object? senderAlias = $none,
   }) => $apply(
     FieldCopyWithData({
       if (id != null) #id: id,
@@ -627,6 +637,7 @@ class _ChatMessageCopyWithImpl<$R, $Out>
       if (state != null) #state: state,
       if (errorMessage != $none) #errorMessage: errorMessage,
       if (timestamp != null) #timestamp: timestamp,
+      if (senderAlias != $none) #senderAlias: senderAlias,
     }),
   );
   @override
@@ -641,6 +652,7 @@ class _ChatMessageCopyWithImpl<$R, $Out>
     state: data.get(#state, or: $value.state),
     errorMessage: data.get(#errorMessage, or: $value.errorMessage),
     timestamp: data.get(#timestamp, or: $value.timestamp),
+    senderAlias: data.get(#senderAlias, or: $value.senderAlias),
   );
 
   @override
