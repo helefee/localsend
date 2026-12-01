@@ -868,7 +868,7 @@ class Translations$chatPage$zh_CN extends Translations$chatPage$en {
   @override
   String fileCount({required Object count}) => '${count} 个文件';
   @override
-  String get incomingWaiting => '请在接收页面中接受或拒绝。';
+  String get requestExpired => '该请求已失效。';
   @override
   String get deleteConversation => '删除会话';
   @override
@@ -1663,6 +1663,10 @@ class Translations$chatPage$state$zh_CN extends Translations$chatPage$state$en {
   String get busy => '对方正忙';
   @override
   String get canceled => '已取消';
+  @override
+  String get waitingForYou => '等待你确认';
+  @override
+  String get expired => '已失效';
   @override
   String get failed => '失败';
 }

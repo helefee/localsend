@@ -37,7 +37,7 @@ ChatAttachment _attachment(String name, {AttachmentStatus? status}) => ChatAttac
   status: status,
 );
 
-Future<void> _pump(WidgetTester tester, ChatMessage message) async {
+Future<void> _pump(WidgetTester tester, ChatMessage message, {String? waitingRequestId}) async {
   const channel = MethodChannel('system_date_time_format');
   tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
     return switch (call.method) {
@@ -50,6 +50,7 @@ Future<void> _pump(WidgetTester tester, ChatMessage message) async {
 
   await tester.pumpWidget(
     RefenaScope(
+      overrides: [waitingRequestIdProvider.overrideWithBuilder((ref) => waitingRequestId)],
       child: SDTFScope(
         child: MaterialApp(
           home: Scaffold(body: MessageBubble(message: message)),
@@ -105,5 +106,25 @@ void main() {
     );
     expect(find.text(t.chatPage.state.partial), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
+  });
+
+  testWidgets('a waiting incoming request can be answered in the bubble', (tester) async {
+    await _pump(
+      tester,
+      _message(direction: MessageDirection.incoming, kind: MessageKind.files, state: MessageState.waitingAccept, attachments: [_attachment('a.jpg')]),
+      waitingRequestId: 'session',
+    );
+    expect(find.text(t.general.accept), findsOneWidget);
+    expect(find.text(t.general.decline), findsOneWidget);
+    expect(find.text(t.chatPage.state.waitingForYou), findsOneWidget);
+  });
+
+  testWidgets('no buttons once the request is no longer waiting on the server', (tester) async {
+    await _pump(
+      tester,
+      _message(direction: MessageDirection.incoming, kind: MessageKind.files, state: MessageState.waitingAccept, attachments: [_attachment('a.jpg')]),
+    );
+    expect(find.text(t.general.accept), findsNothing);
+    expect(find.text(t.general.decline), findsNothing);
   });
 }

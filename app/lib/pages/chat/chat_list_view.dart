@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/chat_message.dart';
@@ -16,6 +17,11 @@ import 'package:routerino/routerino.dart';
 final chatNearbyDevicesProvider = ViewProvider<Map<String, Device>>((ref) {
   return ref.watch(nearbyDevicesProvider.select((s) => s.allDevices));
 });
+
+/// The discovered device of the conversation [peerKey].
+Device? findChatDevice(Map<String, Device> nearby, String peerKey) {
+  return nearby.values.firstWhereOrNull((d) => peerKeyOf(fingerprint: d.fingerprint, ip: d.ip) == peerKey);
+}
 
 /// All conversations, latest first, plus nearby devices without a conversation.
 class ChatListView extends StatelessWidget {

@@ -46,6 +46,10 @@ enum MessageState {
 
   /// The session failed (e.g. the peer could not be reached).
   failed,
+
+  /// An incoming request that has not been answered before it ended
+  /// (e.g. the sender gave up or the app was closed).
+  expired,
   ;
 
   bool get isFinal => this != waitingAccept && this != transferring;

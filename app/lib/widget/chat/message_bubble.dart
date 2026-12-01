@@ -3,10 +3,12 @@ import 'package:flutter/services.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/chat_message.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
+import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/util/file_type_ext.dart';
 import 'package:localsend_app/util/native/open_file.dart';
 import 'package:localsend_app/util/system_date_time_formatter.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
+import 'package:localsend_isolates/model/session_status.dart';
 import 'package:localsend_isolates/util/file_size_helper.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
@@ -45,6 +47,8 @@ class MessageBubble extends StatelessWidget {
                     _TextContent(text: message.text ?? '')
                   else
                     for (final attachment in message.attachments) _AttachmentRow(message: message, attachment: attachment),
+                  if (message.direction == MessageDirection.incoming && message.state == MessageState.waitingAccept && message.sessionId != null)
+                    _RequestActions(sessionId: message.sessionId!),
                   const SizedBox(height: 4),
                   _Footer(message: message),
                 ],
@@ -138,6 +142,93 @@ class _LiveProgress extends StatelessWidget {
   }
 }
 
+/// The session id of the receive request that is waiting for a decision.
+final waitingRequestIdProvider = ViewProvider<String?>((ref) {
+  return ref.watch(
+    serverProvider.select((s) {
+      final session = s?.session;
+      return session != null && session.status == SessionStatus.waiting ? session.sessionId : null;
+    }),
+  );
+});
+
+/// Accept / decline buttons of an incoming request.
+/// Shown only while the request is still waiting on the server.
+class _RequestActions extends StatefulWidget {
+  final String sessionId;
+
+  const _RequestActions({required this.sessionId});
+
+  @override
+  State<_RequestActions> createState() => _RequestActionsState();
+}
+
+class _RequestActionsState extends State<_RequestActions> with Refena {
+  bool _busy = false;
+
+  void _expired() {
+    if (mounted) {
+      context.showSnackBar(t.chatPage.requestExpired);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final waitingId = ref.watch(waitingRequestIdProvider);
+    if (waitingId != widget.sessionId) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        alignment: WrapAlignment.end,
+        children: [
+          IconButton(
+            tooltip: t.receiveOptionsPage.title,
+            icon: const Icon(Icons.tune),
+            onPressed: _busy
+                ? null
+                : () {
+                    if (!ref.notifier(serverProvider).openReceivePageFromChat(widget.sessionId)) {
+                      _expired();
+                    }
+                  },
+          ),
+          OutlinedButton(
+            onPressed: _busy
+                ? null
+                : () {
+                    if (!ref.notifier(serverProvider).declineRequestFromChat(widget.sessionId)) {
+                      _expired();
+                    }
+                  },
+            child: Text(t.general.decline),
+          ),
+          FilledButton(
+            onPressed: _busy
+                ? null
+                : () async {
+                    setState(() => _busy = true);
+                    // May wait for a storage permission.
+                    final accepted = await ref.notifier(serverProvider).acceptRequestFromChat(widget.sessionId);
+                    if (!mounted) {
+                      return;
+                    }
+                    setState(() => _busy = false);
+                    if (!accepted) {
+                      _expired();
+                    }
+                  },
+            child: Text(t.general.accept),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Footer extends StatelessWidget {
   final ChatMessage message;
 
@@ -154,7 +245,7 @@ class _Footer extends StatelessWidget {
         Text(SystemDateTimeFormatter.dateTime(context, message.timestamp.toLocal()), style: style),
         if (message.kind == MessageKind.files && message.attachments.length > 1)
           Text(t.chatPage.fileCount(count: message.attachments.length), style: style),
-        if (showState) Text(waitingForMe ? t.chatPage.incomingWaiting : message.state.label, style: style),
+        if (showState) Text(waitingForMe ? t.chatPage.state.waitingForYou : message.state.label, style: style),
         if (message.errorMessage != null && (message.state == MessageState.failed || message.state == MessageState.partial))
           Text(message.errorMessage!, style: style?.copyWith(color: Theme.of(context).colorScheme.error)),
       ],
@@ -173,6 +264,7 @@ extension MessageStateLabel on MessageState {
       MessageState.busy => t.chatPage.state.busy,
       MessageState.canceled => t.chatPage.state.canceled,
       MessageState.failed => t.chatPage.state.failed,
+      MessageState.expired => t.chatPage.state.expired,
     };
   }
 }

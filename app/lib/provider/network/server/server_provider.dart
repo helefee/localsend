@@ -93,6 +93,7 @@ class ServerService extends Notifier<ServerState?> {
     final prev = state;
     super.state = value;
     _chatRecorder.onReceiveSessionChanged(prev?.session, value?.session);
+    _receiveController.onSessionChanged(prev?.session, value?.session);
   }
 
   /// The default (equality) strategy runs the dart_mappable deep equality which
@@ -270,6 +271,15 @@ class ServerService extends Notifier<ServerState?> {
   void declineFileRequest() {
     _receiveController.declineFileRequest();
   }
+
+  /// See [ReceiveController.acceptRequestFromChat].
+  Future<bool> acceptRequestFromChat(String sessionId) => _receiveController.acceptRequestFromChat(sessionId);
+
+  /// See [ReceiveController.declineRequestFromChat].
+  bool declineRequestFromChat(String sessionId) => _receiveController.declineRequestFromChat(sessionId);
+
+  /// See [ReceiveController.openReceivePageFromChat].
+  bool openReceivePageFromChat(String sessionId) => _receiveController.openReceivePageFromChat(sessionId);
 
   /// Updates the destination directory for the current session.
   void setSessionDestinationDir(String destinationDirectory) {

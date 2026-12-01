@@ -981,8 +981,8 @@ class Translations$chatPage$en {
   /// en: '{count} files'
   String fileCount({required Object count}) => '${count} files';
 
-  /// en: 'Accept or decline in the receive dialog.'
-  String get incomingWaiting => 'Accept or decline in the receive dialog.';
+  /// en: 'This request is no longer available.'
+  String get requestExpired => 'This request is no longer available.';
 
   /// en: 'Delete conversation'
   String get deleteConversation => 'Delete conversation';
@@ -1956,6 +1956,12 @@ class Translations$chatPage$state$en {
 
   /// en: 'Canceled'
   String get canceled => 'Canceled';
+
+  /// en: 'Waiting for your answer'
+  String get waitingForYou => 'Waiting for your answer';
+
+  /// en: 'Expired'
+  String get expired => 'Expired';
 
   /// en: 'Failed'
   String get failed => 'Failed';

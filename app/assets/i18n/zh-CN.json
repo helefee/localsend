@@ -598,7 +598,7 @@
     "attach": "发送文件",
     "send": "发送",
     "fileCount": "{count} 个文件",
-    "incomingWaiting": "请在接收页面中接受或拒绝。",
+    "requestExpired": "该请求已失效。",
     "deleteConversation": "删除会话",
     "selectConversation": "选择一个会话或附近的设备。",
     "deleteConversationContent": "将删除与该设备的聊天记录，已接收的文件会保留。",
@@ -610,6 +610,8 @@
       "declined": "已拒绝",
       "busy": "对方正忙",
       "canceled": "已取消",
+      "waitingForYou": "等待你确认",
+      "expired": "已失效",
       "failed": "失败"
     }
   }
