@@ -596,7 +596,7 @@
     "nearby": "Nearby devices",
     "offline": "This device is not nearby right now.",
     "inputHint": "Message",
-    "attach": "Send files",
+    "attach": "Attach",
     "send": "Send",
     "fileCount": "{count} files",
     "requestExpired": "This request is no longer available.",
@@ -609,8 +609,11 @@
     "share": {
       "title": "Send to…",
       "searching": "Looking for nearby devices…",
-      "openSendTab": "Open in the Send tab",
-      "openSendTabHint": "Choose the files or the device there."
+      "selectSeveral": "Select several devices",
+      "sendToCount": "Send to {count} devices",
+      "sendingToCount": "Sending to {count} devices",
+      "nothing": "Nothing to send yet. Add files, a folder or a text.",
+      "other": "Other ways"
     },
     "legacy": {
       "title": "Earlier receive history",
@@ -627,6 +630,34 @@
       "waitingForYou": "Waiting for your answer",
       "expired": "Expired",
       "failed": "Failed"
+    },
+    "dropToChoose": "Drop to choose a device",
+    "deviceInfo": "Device info",
+    "nearbyEmpty": "No devices found yet. Make sure the other device runs LocalSend on the same network.",
+    "me": {
+      "ready": "Ready to receive",
+      "off": "Receiving is off",
+      "receiveSettings": "Receive settings",
+      "receiving": "Receive files",
+      "receivingHint": "Other devices can find this device and send to it.",
+      "addresses": "IP addresses",
+      "port": "Port",
+      "editName": "Change name and port in settings",
+      "receiveViaLink": "Receive from a browser",
+      "menu": "More"
+    },
+    "pending": {
+      "title": "Ready to send",
+      "summary": "{count} items · {size}",
+      "sendHere": "Send here",
+      "chooseDevice": "Send to…",
+      "clear": "Clear"
+    },
+    "toolbar": {
+      "settings": "Settings",
+      "scan": "Search for nearby devices",
+      "manualAddress": "Connect to a device by address",
+      "favorites": "Favorite devices"
     }
   }
 }

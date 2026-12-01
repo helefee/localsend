@@ -50,7 +50,7 @@ class SelectedFilesPage extends StatelessWidget {
                   FilledButton(
                     onPressed: () {
                       ref.redux(selectedSendingFilesProvider).dispatch(ClearSelectionAction());
-                      context.popUntilRoot();
+                      context.pop();
                     },
                     child: Text(t.selectedFilesPage.deleteAll),
                   ),
@@ -125,7 +125,7 @@ class SelectedFilesPage extends StatelessWidget {
                                   final currCount = ref.read(selectedSendingFilesProvider).length;
                                   ref.redux(selectedSendingFilesProvider).dispatch(RemoveSelectedFileAction(index));
                                   if (currCount == 1) {
-                                    context.popUntilRoot();
+                                    context.pop();
                                   }
                                 },
                                 child: const Icon(Icons.delete),

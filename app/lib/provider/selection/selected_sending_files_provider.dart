@@ -385,3 +385,14 @@ class ClearSelectionAction extends ReduxAction<SelectedSendingFilesNotifier, Lis
     global.dispatchAsync(ClearCacheAction()); // ignore: discarded_futures
   }
 }
+
+/// Replaces the selection without clearing the cache, unlike [ClearSelectionAction]:
+/// the files may still be sent (e.g. the pending selection has just been handed to a chat).
+class SetSelectionAction extends ReduxAction<SelectedSendingFilesNotifier, List<CrossFile>> {
+  final List<CrossFile> files;
+
+  SetSelectionAction(this.files);
+
+  @override
+  List<CrossFile> reduce() => List.unmodifiable(files);
+}

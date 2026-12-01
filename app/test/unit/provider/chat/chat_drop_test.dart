@@ -30,11 +30,11 @@ void main() {
     );
   });
 
-  test('without an open conversation, or on another tab, the files go to the send tab', () {
+  test('without an open conversation, or on another tab, the files become pending and "Send to…" asks for the device', () {
     expect(chatDropTarget(currentTab: HomeTab.chats, chat: chat(), nearby: {'peer': device}), isNull);
     expect(
       chatDropTarget(
-        currentTab: HomeTab.send,
+        currentTab: HomeTab.settings,
         chat: chat(openPeerKey: 'peer'),
         nearby: {'peer': device},
       ),

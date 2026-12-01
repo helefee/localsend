@@ -68,14 +68,14 @@ void main() {
     });
 
     test('uses the chat when the conversation with the sender is open', () {
-      expect(_decide(openPeerKey: 'peer', atRootRoute: false, currentTab: HomeTab.send), isTrue);
+      expect(_decide(openPeerKey: 'peer', atRootRoute: false, currentTab: HomeTab.settings), isTrue);
     });
 
     test('falls back to the receive page', () {
       expect(_decide(appInForeground: false), isFalse, reason: 'app in background');
       expect(_decide(anonymousSender: true), isFalse, reason: 'browser upload');
       expect(_decide(webUpload: true), isFalse, reason: 'receive via link');
-      expect(_decide(currentTab: HomeTab.receive), isFalse, reason: 'other tab');
+      expect(_decide(currentTab: HomeTab.settings), isFalse, reason: 'other tab');
       expect(_decide(atRootRoute: false), isFalse, reason: 'another page is open');
       expect(_decide(atRootRoute: false, openPeerKey: 'other'), isFalse, reason: 'another conversation is open');
     });

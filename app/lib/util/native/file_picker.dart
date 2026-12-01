@@ -144,13 +144,17 @@ class PickFileAction extends AsyncGlobalAction {
 }
 
 Future<void> _pickFiles(BuildContext context, Ref ref) async {
+  BuildContext? loadingContext;
   if (checkPlatform([TargetPlatform.android])) {
     // On android, the files are copied to the cache which takes some time.
     // ignore: unawaited_futures
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (_) => const LoadingDialog(),
+      builder: (dialogContext) {
+        loadingContext = dialogContext;
+        return const LoadingDialog();
+      },
     );
   }
   try {
@@ -188,8 +192,9 @@ Future<void> _pickFiles(BuildContext context, Ref ref) async {
     await showDialog(context: context, builder: (_) => const NoPermissionDialog());
     _logger.warning('Failed to pick files', e);
   } finally {
+    // Only the loading dialog is removed: the picker may be opened from a page pushed on top of the home page (chat).
     // ignore: use_build_context_synchronously
-    Routerino.context.popUntilRoot(); // remove loading dialog
+    _closeLoadingDialog(loadingContext);
   }
 }
 
@@ -206,11 +211,15 @@ Future<void> _pickFolder(BuildContext context, Ref ref) async {
     return;
   }
 
+  BuildContext? loadingContext;
   // ignore: unawaited_futures
   showDialog(
     context: context,
     barrierDismissible: false,
-    builder: (_) => const LoadingDialog(),
+    builder: (dialogContext) {
+      loadingContext = dialogContext;
+      return const LoadingDialog();
+    },
   );
   await sleepAsync(200); // Wait for the dialog to be shown
   try {
@@ -237,8 +246,9 @@ Future<void> _pickFolder(BuildContext context, Ref ref) async {
     // ignore: use_build_context_synchronously
     await showDialog(context: context, builder: (_) => const NoPermissionDialog());
   } finally {
+    // Only the loading dialog is removed: the picker may be opened from a page pushed on top of the home page (chat).
     // ignore: use_build_context_synchronously
-    Routerino.context.popUntilRoot(); // remove loading dialog
+    _closeLoadingDialog(loadingContext);
   }
 }
 
@@ -375,4 +385,10 @@ Future<void> _pickApp(BuildContext context) async {
 
 extension on int {
   String get twoDigitString => toString().padLeft(2, '0');
+}
+
+void _closeLoadingDialog(BuildContext? loadingContext) {
+  if (loadingContext != null && loadingContext.mounted) {
+    Navigator.of(loadingContext).pop();
+  }
 }

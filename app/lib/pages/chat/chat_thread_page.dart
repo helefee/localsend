@@ -1,24 +1,21 @@
 import 'dart:async';
 
-import 'package:file_selector/file_selector.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:localsend_app/gen/strings.g.dart';
-import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/persistence/chat_message.dart';
+import 'package:localsend_app/pages/chat/chat_home_state.dart';
 import 'package:localsend_app/pages/chat/chat_list_view.dart';
+import 'package:localsend_app/pages/device_details_page.dart';
 import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/provider/chat/chat_send.dart';
 import 'package:localsend_app/provider/chat/conversation_provider.dart';
-import 'package:localsend_app/util/native/channel/android_channel.dart' as android_channel;
-import 'package:localsend_app/util/native/cross_file_converters.dart';
+import 'package:localsend_app/util/native/file_picker.dart';
+import 'package:localsend_app/widget/chat/attach_button.dart';
 import 'package:localsend_app/widget/chat/message_bubble.dart';
+import 'package:localsend_app/widget/chat/pending_selection_bar.dart';
 import 'package:localsend_isolates/model/device.dart';
-import 'package:logging/logging.dart';
 import 'package:refena_flutter/refena_flutter.dart';
-
-final _logger = Logger('ChatThreadPage');
+import 'package:routerino/routerino.dart';
 
 /// The timeline of one conversation with an input bar.
 class ChatThreadPage extends StatefulWidget {
@@ -78,18 +75,19 @@ class _ChatThreadPageState extends State<ChatThreadPage> with Refena {
     await sendTextFromChat(ref, device, text);
   }
 
-  Future<void> _sendFiles(Device device) async {
-    final List<CrossFile> files;
-    try {
-      files = await _pickFiles();
-    } catch (e) {
-      if (e is PlatformException && e.code == 'CANCELED') {
-        return;
-      }
-      _logger.warning('Failed to pick files', e);
+  /// Picks with the attach menu and sends the picked items right away.
+  /// Messages and files are sent as separate sessions, see [sendSelectionFromChat].
+  Future<void> _attach(Device device, FilePickerOption option) async {
+    final files = await collectPicked(ref, () => ref.global.dispatchAsync(PickFileAction(option: option, context: context)));
+    if (files.isEmpty) {
       return;
     }
-    await sendFilesFromChat(ref, device, files);
+    await sendSelectionFromChat(ref, device, files);
+  }
+
+  void _sendPending(Device device) {
+    final files = takePendingSelection(ref);
+    unawaited(sendSelectionFromChat(ref, device, files));
   }
 
   @override
@@ -110,6 +108,14 @@ class _ChatThreadPageState extends State<ChatThreadPage> with Refena {
             Expanded(child: Text(alias, overflow: TextOverflow.ellipsis)),
           ],
         ),
+        actions: [
+          if (device != null)
+            IconButton(
+              tooltip: t.chatPage.deviceInfo,
+              icon: const Icon(Icons.info_outline),
+              onPressed: () async => await context.push(() => DeviceDetailsPage(device: device)),
+            ),
+        ],
       ),
       body: SafeArea(
         child: Stack(
@@ -133,15 +139,19 @@ class _ChatThreadPageState extends State<ChatThreadPage> with Refena {
                     padding: const EdgeInsets.all(16),
                     child: Text(widget.peerKey == legacyPeerKey ? t.chatPage.legacy.hint : t.chatPage.offline, textAlign: TextAlign.center),
                   )
-                else
+                else ...[
+                  PendingSelectionBar(
+                    actionLabel: t.chatPage.pending.sendHere,
+                    actionIcon: Icons.send,
+                    onAction: (_) => _sendPending(device),
+                  ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
                     child: Row(
                       children: [
-                        IconButton(
-                          tooltip: t.chatPage.attach,
-                          icon: const Icon(Icons.attach_file),
-                          onPressed: () async => await _sendFiles(device),
+                        AttachButton(
+                          key: const ValueKey('chat-attach'),
+                          onSelected: (option) async => await _attach(device, option),
                         ),
                         Expanded(
                           child: TextField(
@@ -171,6 +181,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> with Refena {
                       ],
                     ),
                   ),
+                ],
               ],
             ),
             if (device != null && ref.watch(chatDropHoverProvider)) _DropHint(alias: alias),
@@ -210,16 +221,4 @@ class _DropHint extends StatelessWidget {
       ),
     );
   }
-}
-
-Future<List<CrossFile>> _pickFiles() async {
-  if (defaultTargetPlatform == TargetPlatform.android) {
-    final result = await android_channel.pickFilesAndroid();
-    if (result == null) {
-      return [];
-    }
-    return [for (final file in result) await CrossFileConverters.convertFileInfo(file)];
-  }
-  final result = await openFiles();
-  return [for (final file in result) await CrossFileConverters.convertXFile(file)];
 }

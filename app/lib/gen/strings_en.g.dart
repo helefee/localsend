@@ -972,8 +972,8 @@ class Translations$chatPage$en {
   /// en: 'Message'
   String get inputHint => 'Message';
 
-  /// en: 'Send files'
-  String get attach => 'Send files';
+  /// en: 'Attach'
+  String get attach => 'Attach';
 
   /// en: 'Send'
   String get send => 'Send';
@@ -1005,6 +1005,19 @@ class Translations$chatPage$en {
   late final Translations$chatPage$share$en share = Translations$chatPage$share$en.internal(_root);
   late final Translations$chatPage$legacy$en legacy = Translations$chatPage$legacy$en.internal(_root);
   late final Translations$chatPage$state$en state = Translations$chatPage$state$en.internal(_root);
+
+  /// en: 'Drop to choose a device'
+  String get dropToChoose => 'Drop to choose a device';
+
+  /// en: 'Device info'
+  String get deviceInfo => 'Device info';
+
+  /// en: 'No devices found yet. Make sure the other device runs LocalSend on the same network.'
+  String get nearbyEmpty => 'No devices found yet. Make sure the other device runs LocalSend on the same network.';
+
+  late final Translations$chatPage$me$en me = Translations$chatPage$me$en.internal(_root);
+  late final Translations$chatPage$pending$en pending = Translations$chatPage$pending$en.internal(_root);
+  late final Translations$chatPage$toolbar$en toolbar = Translations$chatPage$toolbar$en.internal(_root);
 }
 
 // Path: receiveTab.infoBox
@@ -1953,11 +1966,20 @@ class Translations$chatPage$share$en {
   /// en: 'Looking for nearby devices…'
   String get searching => 'Looking for nearby devices…';
 
-  /// en: 'Open in the Send tab'
-  String get openSendTab => 'Open in the Send tab';
+  /// en: 'Select several devices'
+  String get selectSeveral => 'Select several devices';
 
-  /// en: 'Choose the files or the device there.'
-  String get openSendTabHint => 'Choose the files or the device there.';
+  /// en: 'Send to {count} devices'
+  String sendToCount({required Object count}) => 'Send to ${count} devices';
+
+  /// en: 'Sending to {count} devices'
+  String sendingToCount({required Object count}) => 'Sending to ${count} devices';
+
+  /// en: 'Nothing to send yet. Add files, a folder or a text.'
+  String get nothing => 'Nothing to send yet. Add files, a folder or a text.';
+
+  /// en: 'Other ways'
+  String get other => 'Other ways';
 }
 
 // Path: chatPage.legacy
@@ -2013,6 +2035,90 @@ class Translations$chatPage$state$en {
 
   /// en: 'Failed'
   String get failed => 'Failed';
+}
+
+// Path: chatPage.me
+class Translations$chatPage$me$en {
+  Translations$chatPage$me$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Ready to receive'
+  String get ready => 'Ready to receive';
+
+  /// en: 'Receiving is off'
+  String get off => 'Receiving is off';
+
+  /// en: 'Receive settings'
+  String get receiveSettings => 'Receive settings';
+
+  /// en: 'Receive files'
+  String get receiving => 'Receive files';
+
+  /// en: 'Other devices can find this device and send to it.'
+  String get receivingHint => 'Other devices can find this device and send to it.';
+
+  /// en: 'IP addresses'
+  String get addresses => 'IP addresses';
+
+  /// en: 'Port'
+  String get port => 'Port';
+
+  /// en: 'Change name and port in settings'
+  String get editName => 'Change name and port in settings';
+
+  /// en: 'Receive from a browser'
+  String get receiveViaLink => 'Receive from a browser';
+
+  /// en: 'More'
+  String get menu => 'More';
+}
+
+// Path: chatPage.pending
+class Translations$chatPage$pending$en {
+  Translations$chatPage$pending$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Ready to send'
+  String get title => 'Ready to send';
+
+  /// en: '{count} items · {size}'
+  String summary({required Object count, required Object size}) => '${count} items · ${size}';
+
+  /// en: 'Send here'
+  String get sendHere => 'Send here';
+
+  /// en: 'Send to…'
+  String get chooseDevice => 'Send to…';
+
+  /// en: 'Clear'
+  String get clear => 'Clear';
+}
+
+// Path: chatPage.toolbar
+class Translations$chatPage$toolbar$en {
+  Translations$chatPage$toolbar$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Settings'
+  String get settings => 'Settings';
+
+  /// en: 'Search for nearby devices'
+  String get scan => 'Search for nearby devices';
+
+  /// en: 'Connect to a device by address'
+  String get manualAddress => 'Connect to a device by address';
+
+  /// en: 'Favorite devices'
+  String get favorites => 'Favorite devices';
 }
 
 // Path: settingsTab.general.brightnessOptions

@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:localsend_app/pages/chat/chat_navigation.dart';
+import 'package:localsend_app/pages/chat/chat_share_page.dart';
 import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/pages/home_page_controller.dart';
+import 'package:localsend_app/provider/chat/conversation_provider.dart';
+import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/util/native/exit_helper.dart';
 import 'package:localsend_app/util/native/file_picker.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
@@ -42,14 +46,20 @@ class ShortcutWatcher extends StatelessWidget {
             onInvoke: (_) async {
               await context.global.dispatchAsync(PickFileAction(option: FilePickerOption.clipboard, context: context));
               if (context.mounted) {
-                context.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send));
+                // The pasted items are pending: an open conversation offers "Send here", otherwise "Send to…" asks for the device.
+                final ref = context.ref;
+                final chatOpen =
+                    ref.read(conversationProvider).openPeerKey != null && ref.read(homePageControllerProvider).currentTab == HomeTab.chats;
+                if (!chatOpen && ref.read(selectedSendingFilesProvider).isNotEmpty) {
+                  await showSendTargets(ref);
+                }
               }
               return null;
             },
           ),
           _OpenSettingsIntent: CallbackAction(
             onInvoke: (_) async {
-              context.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.settings));
+              openSettings(context.ref);
               return null;
             },
           ),
