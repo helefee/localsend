@@ -1,14 +1,11 @@
-import 'package:flutter/material.dart';
 import 'package:localsend_app/pages/home_page.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
 class HomePageVm {
-  final PageController controller;
   final HomeTab currentTab;
   final void Function(HomeTab) changeTab;
 
   HomePageVm({
-    required this.controller,
     required this.currentTab,
     required this.changeTab,
   });
@@ -22,13 +19,16 @@ class HomePageController extends ReduxNotifier<HomePageVm> {
   @override
   HomePageVm init() {
     return HomePageVm(
-      controller: PageController(),
       currentTab: HomeTab.chats,
       changeTab: (tab) => redux.dispatch(ChangeTabAction(tab)),
     );
   }
 }
 
+/// Changes the current tab.
+/// The home page has no [PageView] anymore (the chats replace the receive and send tabs),
+/// so this must not touch a page controller: one without clients throws,
+/// which used to abort the start of the app before the server and the discovery were started.
 class ChangeTabAction extends ReduxAction<HomePageController, HomePageVm> {
   final HomeTab tab;
 
@@ -36,9 +36,7 @@ class ChangeTabAction extends ReduxAction<HomePageController, HomePageVm> {
 
   @override
   HomePageVm reduce() {
-    state.controller.jumpToPage(tab.index);
     return HomePageVm(
-      controller: state.controller,
       currentTab: tab,
       changeTab: state.changeTab,
     );
