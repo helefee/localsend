@@ -395,6 +395,13 @@ jobs:
             LocalSend-${{ env.ARTIFACT_VERSION }}-linux-x86-64.AppImage
             LocalSend-${{ env.ARTIFACT_VERSION }}-linux-x86-64.AppImage.zsync
 
+      # AppImageCrafters runs as root and leaves root-owned files in the
+      # workspace. The flutter-action post step then fails with
+      # hashFiles('**/pubspec.lock') if it cannot scan the tree.
+      - name: Restore workspace ownership after AppImage
+        if: always()
+        run: sudo chown -R "$(id -u):$(id -g)" "$GITHUB_WORKSPACE"
+
   windows:
     name: Windows zip and unsigned installer
     runs-on: windows-latest
@@ -467,6 +474,7 @@ jobs:
 
       - name: Install Inno Setup
         continue-on-error: true
+        timeout-minutes: 8
         run: choco install innosetup --no-progress -y
 
       - name: Build unsigned installer
